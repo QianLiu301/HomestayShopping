@@ -723,6 +723,7 @@ export default {
     docPassport: 'Passport',
     docHkMo: 'HK/Macao Permit',
     docTaiwan: 'Taiwan Permit',
+    docIdCard: 'Chinese ID Card',
     docNo: 'Document No.',
     groupedView: 'By Booking',
     allView: 'All Records',

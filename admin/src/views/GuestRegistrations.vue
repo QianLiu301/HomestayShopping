@@ -366,7 +366,7 @@ const groupTotal = ref(0)
 const platformLabels = { booking: 'Booking.com', trip: 'Trip.com', agoda: 'Agoda', expedia: 'Expedia' }
 const platformLabel = p => platformLabels[p] || p
 
-const docTypeLabels = { passport: t('guestReg.docPassport'), hkmo: t('guestReg.docHkMo'), taiwan: t('guestReg.docTaiwan') }
+const docTypeLabels = { passport: t('guestReg.docPassport'), hkmo: t('guestReg.docHkMo'), taiwan: t('guestReg.docTaiwan'), idcard: t('guestReg.docIdCard') }
 const docTypeLabel = d => docTypeLabels[d || 'passport'] || d
 
 // 申报状态：0待申报 1已申报 2已取消

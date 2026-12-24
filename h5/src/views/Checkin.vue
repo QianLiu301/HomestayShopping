@@ -94,80 +94,25 @@
         <input v-model.trim="form.booking_no" class="text-input" :placeholder="L.bookingNoPlaceholder" maxlength="100" autocomplete="off" />
       </div>
 
+      <!-- 证件类型 → 证件照（自动识别）→ 手持照 → 核对信息 -->
       <div class="card">
         <div class="card-title">{{ L.docTypeLabel }} <span class="required">*</span></div>
-        <select v-model="form.document_type" class="text-input dob-select">
-          <option value="passport">{{ L.docPassport }}</option>
-          <option value="hkmo">{{ L.docHkMo }}</option>
-          <option value="taiwan">{{ L.docTaiwan }}</option>
-        </select>
-      </div>
-
-      <div class="card">
-        <div class="card-title">{{ L.docNoLabel }} <span class="required">*</span></div>
-        <input v-model.trim="form.document_no" class="text-input" :placeholder="L.docNoPlaceholder" maxlength="50" autocomplete="off" name="guest-doc-no" />
-      </div>
-
-      <div class="card">
-        <div class="card-title">{{ L.nameLabel }} <span class="required">*</span></div>
-        <div class="name-grid">
-          <div class="field">
-            <label class="field-label">{{ L.surname }} *</label>
-            <input v-model.trim="form.surname" class="text-input" :placeholder="L.surnamePlaceholder" maxlength="100" autocomplete="off" name="guest-surname" />
-          </div>
-          <div class="field">
-            <label class="field-label">{{ L.givenName }} *</label>
-            <input v-model.trim="form.given_name" class="text-input" :placeholder="L.givenNamePlaceholder" maxlength="100" autocomplete="off" name="guest-given-name" />
-          </div>
-          <div class="field">
-            <label class="field-label">{{ L.middleName }}</label>
-            <input v-model.trim="form.middle_name" class="text-input" :placeholder="L.middleNamePlaceholder" maxlength="100" autocomplete="off" name="guest-middle-name" />
-          </div>
+        <div class="doc-grid">
+          <button
+            v-for="d in docTypes"
+            :key="d.value"
+            type="button"
+            class="doc-btn"
+            :class="{ active: form.document_type === d.value }"
+            @click="selectDocType(d.value)"
+          >
+            <span class="doc-icon">{{ d.icon }}</span>
+            <span class="doc-name">{{ L[d.labelKey] }}</span>
+          </button>
         </div>
-        <p class="field-hint">{{ L.nameHint }}</p>
       </div>
 
-      <div class="card">
-        <div class="card-title">{{ L.dobLabel }} <span class="required">*</span></div>
-        <div class="dob-row">
-          <div class="dob-field">
-            <label class="field-label">{{ L.dobDay }}</label>
-            <input
-              v-model.trim="dob.day"
-              class="text-input dob-input"
-              type="text"
-              inputmode="numeric"
-              maxlength="2"
-              placeholder="DD"
-              autocomplete="off"
-            />
-          </div>
-          <div class="dob-field dob-field--month">
-            <label class="field-label">{{ L.dobMonth }}</label>
-            <select v-model="dob.month" class="text-input dob-select">
-              <option value="" disabled>{{ L.dobMonthPlaceholder }}</option>
-              <option v-for="(m, idx) in L.months" :key="idx" :value="String(idx + 1).padStart(2, '0')">
-                {{ String(idx + 1).padStart(2, '0') }} — {{ m }}
-              </option>
-            </select>
-          </div>
-          <div class="dob-field">
-            <label class="field-label">{{ L.dobYear }}</label>
-            <input
-              v-model.trim="dob.year"
-              class="text-input dob-input"
-              type="text"
-              inputmode="numeric"
-              maxlength="4"
-              placeholder="YYYY"
-              autocomplete="off"
-            />
-          </div>
-        </div>
-        <p class="field-hint">{{ L.dobHint }}</p>
-      </div>
-
-      <div class="card">
+      <div class="card" ref="docPhotoCard">
         <div class="card-title">{{ docPhotoLabel }} <span class="required">*</span></div>
         <div class="upload-row">
           <div class="sample-box">
@@ -186,7 +131,18 @@
             </template>
           </div>
         </div>
-        <p class="privacy-note">🔒 {{ L.privacyNote }}</p>
+        <div v-if="ocrState === 'loading'" class="ocr-banner ocr-loading">
+          <van-loading size="14px" color="#8a5a23" /> {{ L.ocrLoading }}
+        </div>
+        <div v-else-if="ocrState === 'done'" class="ocr-banner ocr-done">✓ {{ L.ocrDone }}</div>
+        <div v-else-if="ocrState === 'failed'" class="ocr-banner ocr-failed">{{ L.ocrFailed }}</div>
+        <div v-if="docTip" class="doc-tip">
+          <p>💡 {{ docTip.text }}</p>
+          <div class="doc-tip-actions">
+            <button v-for="b in docTip.buttons" :key="b.to" type="button" class="doc-tip-btn" @click="selectDocType(b.to)">{{ b.label }}</button>
+          </div>
+        </div>
+        <p class="privacy-note">🔒 {{ L.privacyNoteDoc }}</p>
       </div>
 
       <div class="card">
@@ -209,6 +165,86 @@
           </div>
         </div>
         <p class="privacy-note">🔒 {{ L.privacyNote }}</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">{{ L.docNoLabel }} <span class="required">*</span></div>
+        <input
+          v-model.trim="form.document_no"
+          class="text-input"
+          :class="{ 'ocr-filled': ocrFilled.document_no }"
+          :placeholder="isIdCard ? L.idNoPlaceholder : L.docNoPlaceholder"
+          :maxlength="isIdCard ? 18 : 50"
+          autocomplete="off"
+          name="guest-doc-no"
+        />
+      </div>
+
+      <div class="card">
+        <div class="card-title">{{ L.nameLabel }} <span class="required">*</span></div>
+        <div v-if="hasChineseName" class="field" :style="isIdCard ? '' : 'margin-bottom:14px'">
+          <label class="field-label">{{ isIdCard ? L.nameCnLabel + ' *' : L.nameCnOptional }}</label>
+          <input v-model.trim="form.name_cn" class="text-input" :class="{ 'ocr-filled': ocrFilled.name_cn }" :placeholder="L.nameCnPlaceholder" maxlength="50" autocomplete="off" name="guest-name-cn" />
+        </div>
+        <template v-if="!isIdCard">
+          <div class="name-grid" :class="{ 'name-grid--two': form.document_type !== 'passport' }">
+            <div class="field">
+              <label class="field-label">{{ L.surname }} *</label>
+              <input v-model.trim="form.surname" class="text-input" :class="{ 'ocr-filled': ocrFilled.surname }" :placeholder="L.surnamePlaceholder" maxlength="100" autocomplete="off" name="guest-surname" />
+            </div>
+            <div class="field">
+              <label class="field-label">{{ L.givenName }} *</label>
+              <input v-model.trim="form.given_name" class="text-input" :class="{ 'ocr-filled': ocrFilled.given_name }" :placeholder="L.givenNamePlaceholder" maxlength="100" autocomplete="off" name="guest-given-name" />
+            </div>
+            <div v-if="form.document_type === 'passport'" class="field">
+              <label class="field-label">{{ L.middleName }}</label>
+              <input v-model.trim="form.middle_name" class="text-input" :placeholder="L.middleNamePlaceholder" maxlength="100" autocomplete="off" name="guest-middle-name" />
+            </div>
+          </div>
+          <p class="field-hint">{{ L.nameHint }}</p>
+        </template>
+      </div>
+
+      <div v-if="!isIdCard" class="card">
+        <div class="card-title">{{ L.dobLabel }} <span class="required">*</span></div>
+        <div class="dob-row">
+          <div class="dob-field">
+            <label class="field-label">{{ L.dobDay }}</label>
+            <input
+              v-model.trim="dob.day"
+              class="text-input dob-input"
+              :class="{ 'ocr-filled': ocrFilled.dob }"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              placeholder="DD"
+              autocomplete="off"
+            />
+          </div>
+          <div class="dob-field dob-field--month">
+            <label class="field-label">{{ L.dobMonth }}</label>
+            <select v-model="dob.month" class="text-input dob-select" :class="{ 'ocr-filled': ocrFilled.dob }">
+              <option value="" disabled>{{ L.dobMonthPlaceholder }}</option>
+              <option v-for="(m, idx) in L.months" :key="idx" :value="String(idx + 1).padStart(2, '0')">
+                {{ String(idx + 1).padStart(2, '0') }} — {{ m }}
+              </option>
+            </select>
+          </div>
+          <div class="dob-field">
+            <label class="field-label">{{ L.dobYear }}</label>
+            <input
+              v-model.trim="dob.year"
+              class="text-input dob-input"
+              :class="{ 'ocr-filled': ocrFilled.dob }"
+              type="text"
+              inputmode="numeric"
+              maxlength="4"
+              placeholder="YYYY"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+        <p class="field-hint">{{ L.dobHint }}</p>
       </div>
 
       <div class="card">
@@ -298,7 +334,7 @@ const DICT = {
     dobMonth: 'Month',
     dobYear: 'Year',
     dobMonthPlaceholder: 'Select month',
-    dobHint: 'Day / Month / Year, as shown on your passport.',
+    dobHint: 'Day / Month / Year, as shown on your document.',
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     docTypeLabel: 'Document Type',
     docPassport: 'Passport (Foreign Nationals)',
@@ -339,6 +375,25 @@ const DICT = {
     errHandheld: 'Please upload the photo of you holding your passport',
     errUploadFail: 'Upload failed, please try again',
     errImageOnly: 'Please upload an image file',
+    docIdCard: "Chinese Resident ID Card",
+    idcardLabel: "ID Card (Photo Side)",
+    handheldIdLabel: "Photo of You Holding Your ID Card",
+    nameCnLabel: "Chinese Name",
+    nameCnOptional: "Chinese Name (if shown on your permit)",
+    nameCnPlaceholder: "e.g. 张三",
+    idNoPlaceholder: "18-digit ID number",
+    ocrLoading: "Reading your document…",
+    ocrDone: "Details filled in from your photo. Please check them below and correct anything that is wrong.",
+    ocrFailed: "We couldn't read the photo automatically. Please fill in the details below.",
+    privacyNoteDoc: "This photo is used only for the accommodation registration required by law, including reading your document details automatically. It will not be used for any other purpose.",
+    twPassportTip: "Friendly reminder: for accommodation registration in mainland China, guests from Taiwan need to register with the Mainland Travel Permit for Taiwan Residents (台胞证). A passport cannot be used for this registration. Thank you for understanding!",
+    cnPassportTip: "Friendly reminder: Chinese citizens please register with your Resident ID Card, and Hong Kong / Macao residents with your Mainland Travel Permit (回乡证).",
+    switchToTaiwan: "Use Taiwan Permit",
+    switchToIdCard: "Use ID Card",
+    switchToHkMo: "Use HK/Macao Permit",
+    twBlock: "Please register with your Taiwan Residents Mainland Travel Permit instead of a passport.",
+    errNameCn: "Please enter your name",
+    errIdNo: "Please check your ID number",
   },
   zh: {
     title: '住宿登记',
@@ -366,7 +421,7 @@ const DICT = {
     dobMonth: '月',
     dobYear: '年',
     dobMonthPlaceholder: '选择月份',
-    dobHint: '按 日 / 月 / 年 填写，与护照一致。',
+    dobHint: '按 日 / 月 / 年 填写，与证件一致。',
     months: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'],
     docTypeLabel: '证件类型',
     docPassport: '外国人护照',
@@ -407,6 +462,25 @@ const DICT = {
     errHandheld: '请上传手持护照照片',
     errUploadFail: '上传失败，请重试',
     errImageOnly: '请上传图片文件',
+    docIdCard: "中国居民身份证",
+    idcardLabel: "身份证人像面照片",
+    handheldIdLabel: "手持身份证照片",
+    nameCnLabel: "中文姓名",
+    nameCnOptional: "中文姓名（证件上有则填写）",
+    nameCnPlaceholder: "如：张三",
+    idNoPlaceholder: "18 位身份证号码",
+    ocrLoading: "正在识别证件信息…",
+    ocrDone: "已根据照片自动填写，请在下方核对，有误可直接修改。",
+    ocrFailed: "未能自动识别，请在下方手动填写。",
+    privacyNoteDoc: "照片仅用于法律要求的民宿住宿登记申报（包括自动识别证件信息），不作任何其他用途。",
+    twPassportTip: "温馨提示：根据大陆住宿登记要求，台湾同胞入住请使用\"台湾居民来往大陆通行证（台胞证）\"登记，护照暂无法用于登记，感谢理解！",
+    cnPassportTip: "温馨提示：中国公民请使用居民身份证登记，港澳居民请使用\"港澳居民来往内地通行证（回乡证）\"登记。",
+    switchToTaiwan: "改用台胞证",
+    switchToIdCard: "改用身份证",
+    switchToHkMo: "改用回乡证",
+    twBlock: "请改用台胞证登记，护照暂无法用于登记",
+    errNameCn: "请填写姓名",
+    errIdNo: "请核对身份证号码",
   },
   ja: {
     title: '宿泊登録',
@@ -434,7 +508,7 @@ const DICT = {
     dobMonth: '月',
     dobYear: '年',
     dobMonthPlaceholder: '月を選択',
-    dobHint: '日 / 月 / 年 の順で、パスポート記載通りにご入力ください。',
+    dobHint: '日 / 月 / 年 の順で、証明書記載通りにご入力ください。',
     months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
     docTypeLabel: '証明書の種類',
     docPassport: '外国人パスポート',
@@ -475,6 +549,25 @@ const DICT = {
     errHandheld: 'パスポートを持った写真をアップロードしてください',
     errUploadFail: 'アップロードに失敗しました。もう一度お試しください',
     errImageOnly: '画像ファイルをアップロードしてください',
+    docIdCard: "中国居民身分証",
+    idcardLabel: "身分証（顔写真面）",
+    handheldIdLabel: "身分証を持った本人の写真",
+    nameCnLabel: "中国語氏名",
+    nameCnOptional: "中国語氏名（通行証に記載があれば）",
+    nameCnPlaceholder: "例：张三",
+    idNoPlaceholder: "18桁の身分証番号",
+    ocrLoading: "証明書を読み取り中…",
+    ocrDone: "写真から自動入力しました。下記をご確認のうえ、誤りがあれば修正してください。",
+    ocrFailed: "自動で読み取れませんでした。下記にご入力ください。",
+    privacyNoteDoc: "この写真は法律で義務付けられた宿泊登録（証明書情報の自動読み取りを含む）のみに使用され、他の用途には一切使用されません。",
+    twPassportTip: "ご案内：中国大陸での宿泊登録では、台湾からのお客様は「台湾居民来往大陸通行証（台胞証）」でのご登録が必要です。パスポートではご登録いただけません。ご理解のほどお願いいたします。",
+    cnPassportTip: "ご案内：中国籍の方は居民身分証、香港・マカオ居民の方は「回郷証」でご登録ください。",
+    switchToTaiwan: "台胞証に切り替え",
+    switchToIdCard: "身分証に切り替え",
+    switchToHkMo: "回郷証に切り替え",
+    twBlock: "パスポートではなく台胞証でご登録ください",
+    errNameCn: "氏名をご入力ください",
+    errIdNo: "身分証番号をご確認ください",
   },
   ko: {
     title: '숙박 등록',
@@ -502,7 +595,7 @@ const DICT = {
     dobMonth: '월',
     dobYear: '년',
     dobMonthPlaceholder: '월 선택',
-    dobHint: '일 / 월 / 년 순서로 여권 기재대로 입력해 주세요.',
+    dobHint: '일 / 월 / 년 순서로 증명서 기재대로 입력해 주세요.',
     months: ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'],
     docTypeLabel: '증명서 유형',
     docPassport: '외국인 여권',
@@ -543,6 +636,25 @@ const DICT = {
     errHandheld: '여권을 든 사진을 업로드해 주세요',
     errUploadFail: '업로드에 실패했습니다. 다시 시도해 주세요',
     errImageOnly: '이미지 파일을 업로드해 주세요',
+    docIdCard: "중국 주민신분증",
+    idcardLabel: "신분증 (사진면)",
+    handheldIdLabel: "신분증을 든 본인 사진",
+    nameCnLabel: "중국어 이름",
+    nameCnOptional: "중국어 이름 (통행증에 있는 경우)",
+    nameCnPlaceholder: "예: 张三",
+    idNoPlaceholder: "18자리 신분증 번호",
+    ocrLoading: "증명서를 인식하는 중…",
+    ocrDone: "사진에서 자동으로 입력했습니다. 아래 내용을 확인하고 틀린 부분은 수정해 주세요.",
+    ocrFailed: "자동 인식에 실패했습니다. 아래에 직접 입력해 주세요.",
+    privacyNoteDoc: "이 사진은 법률상 요구되는 숙박 등록(증명서 정보 자동 인식 포함)에만 사용되며, 다른 용도로는 일절 사용되지 않습니다.",
+    twPassportTip: "안내: 중국 대륙 숙박 등록 규정에 따라 대만 고객께서는 \"대만 주민 대륙 왕래 통행증(대포증)\"으로 등록해 주셔야 하며, 여권으로는 등록할 수 없습니다. 양해 부탁드립니다.",
+    cnPassportTip: "안내: 중국 국적자는 주민신분증으로, 홍콩·마카오 주민은 \"회향증\"으로 등록해 주세요.",
+    switchToTaiwan: "대포증으로 변경",
+    switchToIdCard: "신분증으로 변경",
+    switchToHkMo: "회향증으로 변경",
+    twBlock: "여권 대신 대포증으로 등록해 주세요",
+    errNameCn: "이름을 입력해 주세요",
+    errIdNo: "신분증 번호를 확인해 주세요",
   },
   ru: {
     title: 'Регистрация проживания',
@@ -570,7 +682,7 @@ const DICT = {
     dobMonth: 'Месяц',
     dobYear: 'Год',
     dobMonthPlaceholder: 'Выберите месяц',
-    dobHint: 'День / Месяц / Год, как в паспорте.',
+    dobHint: 'День / Месяц / Год, как в документе.',
     months: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],
     docTypeLabel: 'Тип документа',
     docPassport: 'Паспорт иностранного гражданина',
@@ -611,6 +723,25 @@ const DICT = {
     errHandheld: 'Загрузите фото с паспортом в руках',
     errUploadFail: 'Ошибка загрузки, попробуйте ещё раз',
     errImageOnly: 'Загрузите файл изображения',
+    docIdCard: "Удостоверение личности гражданина КНР",
+    idcardLabel: "Удостоверение личности (сторона с фото)",
+    handheldIdLabel: "Фото с удостоверением личности в руках",
+    nameCnLabel: "Имя на китайском",
+    nameCnOptional: "Имя на китайском (если указано в разрешении)",
+    nameCnPlaceholder: "напр. 张三",
+    idNoPlaceholder: "18-значный номер",
+    ocrLoading: "Распознаём документ…",
+    ocrDone: "Данные заполнены по фото. Проверьте их ниже и исправьте, если что-то не так.",
+    ocrFailed: "Не удалось распознать фото автоматически. Заполните данные ниже.",
+    privacyNoteDoc: "Фото используется только для обязательной по закону регистрации проживания, включая автоматическое распознавание данных документа, и ни для каких других целей.",
+    twPassportTip: "Обратите внимание: для регистрации проживания в материковом Китае жителям Тайваня нужно использовать разрешение для въезда на материк (台胞证). Паспорт для регистрации не подходит. Спасибо за понимание!",
+    cnPassportTip: "Обратите внимание: граждане КНР регистрируются по удостоверению личности, жители Гонконга и Макао — по разрешению 回乡证.",
+    switchToTaiwan: "Использовать 台胞证",
+    switchToIdCard: "Использовать удостоверение",
+    switchToHkMo: "Использовать 回乡证",
+    twBlock: "Пожалуйста, зарегистрируйтесь по разрешению 台胞证 вместо паспорта",
+    errNameCn: "Введите имя",
+    errIdNo: "Проверьте номер удостоверения",
   },
   es: {
     title: 'Registro de alojamiento',
@@ -638,7 +769,7 @@ const DICT = {
     dobMonth: 'Mes',
     dobYear: 'Año',
     dobMonthPlaceholder: 'Seleccione el mes',
-    dobHint: 'Día / Mes / Año, como en su pasaporte.',
+    dobHint: 'Día / Mes / Año, como en su documento.',
     months: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
     docTypeLabel: 'Tipo de documento',
     docPassport: 'Pasaporte (extranjeros)',
@@ -679,6 +810,25 @@ const DICT = {
     errHandheld: 'Suba la foto sosteniendo su pasaporte',
     errUploadFail: 'Error al subir, inténtelo de nuevo',
     errImageOnly: 'Suba un archivo de imagen',
+    docIdCard: "Documento de identidad chino",
+    idcardLabel: "Documento de identidad (lado con foto)",
+    handheldIdLabel: "Foto sosteniendo su documento de identidad",
+    nameCnLabel: "Nombre en chino",
+    nameCnOptional: "Nombre en chino (si figura en su permiso)",
+    nameCnPlaceholder: "p. ej. 张三",
+    idNoPlaceholder: "Número de 18 dígitos",
+    ocrLoading: "Leyendo su documento…",
+    ocrDone: "Datos rellenados a partir de su foto. Revíselos abajo y corrija lo que no esté bien.",
+    ocrFailed: "No pudimos leer la foto automáticamente. Rellene los datos abajo.",
+    privacyNoteDoc: "Esta foto se usa únicamente para el registro de alojamiento exigido por la ley, incluida la lectura automática de los datos del documento, y para ningún otro fin.",
+    twPassportTip: "Aviso: para el registro de alojamiento en China continental, los huéspedes de Taiwán deben registrarse con el Permiso de Viaje al Continente para Residentes de Taiwán (台胞证). El pasaporte no sirve para este registro. ¡Gracias por su comprensión!",
+    cnPassportTip: "Aviso: los ciudadanos chinos deben registrarse con su documento de identidad, y los residentes de Hong Kong / Macao con su permiso 回乡证.",
+    switchToTaiwan: "Usar permiso de Taiwán",
+    switchToIdCard: "Usar documento de identidad",
+    switchToHkMo: "Usar permiso HK/Macao",
+    twBlock: "Regístrese con el permiso de residentes de Taiwán en lugar del pasaporte",
+    errNameCn: "Introduzca su nombre",
+    errIdNo: "Revise su número de identidad",
   },
 }
 
@@ -729,6 +879,7 @@ const form = reactive({
   surname: '',
   given_name: '',
   middle_name: '',
+  name_cn: '',
   date_of_birth: '',
   passport_image: '',
   handheld_image: '',
@@ -801,10 +952,114 @@ const DOC_SAMPLES = {
   passport: '/checkin/passport-sample.png',
   hkmo: '/checkin/hkmo-permit-sample.png',
   taiwan: '/checkin/taiwan-permit-sample.png',
+  idcard: '/checkin/idcard-sample.svg',
 }
+const docTypes = [
+  { value: 'passport', icon: '🛂', labelKey: 'docPassport' },
+  { value: 'hkmo', icon: '🇭🇰', labelKey: 'docHkMo' },
+  { value: 'taiwan', icon: '🎫', labelKey: 'docTaiwan' },
+  { value: 'idcard', icon: '🪪', labelKey: 'docIdCard' },
+]
+const isIdCard = computed(() => form.document_type === 'idcard')
+// 身份证必填中文姓名；回乡证/台胞证上也印有中文姓名（选填）
+const hasChineseName = computed(() => form.document_type !== 'passport')
 const docSampleSrc = computed(() => DOC_SAMPLES[form.document_type] || DOC_SAMPLES.passport)
-const docPhotoLabel = computed(() => form.document_type === 'passport' ? L.value.passportLabel : L.value.permitLabel)
-const handheldPhotoLabel = computed(() => form.document_type === 'passport' ? L.value.handheldLabel : L.value.handheldPermitLabel)
+const docPhotoLabel = computed(() => {
+  if (form.document_type === 'passport') return L.value.passportLabel
+  if (isIdCard.value) return L.value.idcardLabel
+  return L.value.permitLabel
+})
+const handheldPhotoLabel = computed(() => {
+  if (form.document_type === 'passport') return L.value.handheldLabel
+  if (isIdCard.value) return L.value.handheldIdLabel
+  return L.value.handheldPermitLabel
+})
+
+// ===== 证件自动识别（腾讯云 OCR，后端在上传证件照时顺带识别） =====
+// ocrState: '' 未识别 / loading / done / failed（未开启识别时保持 ''，客人照常手填）
+const ocrState = ref('')
+const ocrCountry = ref('')  // 护照签发国/国籍（ISO 三位码），用于台湾护照等提醒
+const ocrFilled = reactive({ document_no: false, name_cn: false, surname: false, given_name: false, dob: false })
+let ocrSeq = 0  // 连续上传时只采用最后一次的识别结果
+
+function resetOcr(clearFilledValues) {
+  ocrSeq++
+  ocrState.value = ''
+  ocrCountry.value = ''
+  if (clearFilledValues) {
+    // 只清空识别填入的字段，客人自己输入的保留
+    if (ocrFilled.document_no) form.document_no = ''
+    if (ocrFilled.name_cn) form.name_cn = ''
+    if (ocrFilled.surname) form.surname = ''
+    if (ocrFilled.given_name) form.given_name = ''
+    if (ocrFilled.dob) { dob.day = ''; dob.month = ''; dob.year = '' }
+  }
+  Object.keys(ocrFilled).forEach(k => { ocrFilled[k] = false })
+}
+
+function applyOcr(r) {
+  const set = (field, value) => {
+    if (!value) return
+    form[field] = value
+    ocrFilled[field] = true
+  }
+  set('document_no', r.document_no)
+  if (form.document_type !== 'passport') set('name_cn', r.name_cn)
+  if (form.document_type !== 'idcard') {
+    set('surname', r.surname)
+    set('given_name', r.given_name)
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.date_of_birth || '')
+    if (m) {
+      dob.year = m[1]; dob.month = m[2]; dob.day = String(parseInt(m[3], 10))
+      ocrFilled.dob = true
+    }
+  }
+  ocrCountry.value = (r.issuing_country || r.nationality || '').toUpperCase()
+}
+
+// 选错证件时的温和提醒：台湾护照 → 台胞证（不能提交）；中国护照 → 身份证/回乡证（仅提醒）
+const isTaiwanPassport = computed(() => form.document_type === 'passport' && ocrCountry.value === 'TWN')
+const docTip = computed(() => {
+  if (form.document_type !== 'passport') return null
+  if (ocrCountry.value === 'TWN') {
+    return { text: L.value.twPassportTip, buttons: [{ to: 'taiwan', label: L.value.switchToTaiwan }] }
+  }
+  if (ocrCountry.value === 'CHN') {
+    return {
+      text: L.value.cnPassportTip,
+      buttons: [{ to: 'idcard', label: L.value.switchToIdCard }, { to: 'hkmo', label: L.value.switchToHkMo }],
+    }
+  }
+  return null
+})
+
+// 切换证件类型：已上传的证件照和手持照对应旧证件，需要重新上传
+function selectDocType(value) {
+  if (form.document_type === value) return
+  form.document_type = value
+  form.passport_image = ''
+  form.handheld_image = ''
+  passportPreview.value = ''
+  handheldPreview.value = ''
+  passportSampleMissing.value = false
+  if (value === 'passport') form.name_cn = ''
+  if (value !== 'passport') form.middle_name = ''
+  resetOcr(true)
+}
+
+// 18 位居民身份证号校验（含校验位），合法返回出生日期 YYYY-MM-DD
+function idCardBirth(no) {
+  const s = (no || '').toUpperCase()
+  if (!/^\d{17}[\dX]$/.test(s)) return null
+  const w = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
+  let sum = 0
+  for (let i = 0; i < 17; i++) sum += Number(s[i]) * w[i]
+  if ('10X98765432'[sum % 11] !== s[17]) return null
+  const y = +s.slice(6, 10), m = +s.slice(10, 12), d = +s.slice(12, 14)
+  const dt = new Date(y, m - 1, d)
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d || dt > new Date() || y < 1900) return null
+  return `${s.slice(6, 10)}-${s.slice(10, 12)}-${s.slice(12, 14)}`
+}
 
 function registerAnother() {
   // 保留预订平台和单号（通常同一订单多人登记），清空个人信息
@@ -812,6 +1067,7 @@ function registerAnother() {
   form.surname = ''
   form.given_name = ''
   form.middle_name = ''
+  form.name_cn = ''
   form.date_of_birth = ''
   form.passport_image = ''
   form.handheld_image = ''
@@ -820,6 +1076,7 @@ function registerAnother() {
   dob.year = ''
   passportPreview.value = ''
   handheldPreview.value = ''
+  resetOcr(false)
   submitted.value = false
   sessionStorage.removeItem(CHECKIN_DONE_KEY)
   window.scrollTo({ top: 0 })
@@ -830,6 +1087,7 @@ const handheldPreview = ref('')
 const uploading = reactive({ passport: false, handheld: false })
 
 const fileInput = ref(null)
+const docPhotoCard = ref(null)
 let pickTarget = 'passport'
 
 function pickFile(target) {
@@ -881,14 +1139,26 @@ async function onFileChange(e) {
   else handheldPreview.value = previewUrl
 
   uploading[target] = true
+  const isDoc = target === 'passport'
+  let seq = 0
+  if (isDoc) {
+    resetOcr(true)
+    seq = ocrSeq
+    ocrState.value = 'loading'
+  }
   try {
     const uploadFile = await compressForUpload(file)
-    const res = await uploadGuestDoc(uploadFile)
+    const res = await uploadGuestDoc(uploadFile, isDoc ? form.document_type : undefined)
     const key = res.data?.key
     if (!key) throw new Error('no key')
-    if (target === 'passport') form.passport_image = key
+    if (isDoc) form.passport_image = key
     else form.handheld_image = key
+    if (isDoc && seq === ocrSeq) {
+      if (res.data?.ocr) { applyOcr(res.data.ocr); ocrState.value = 'done' }
+      else ocrState.value = res.data?.ocr_enabled ? 'failed' : ''
+    }
   } catch (err) {
+    if (isDoc && seq === ocrSeq) ocrState.value = ''
     // 优先显示服务器返回的具体原因（如格式不支持），比笼统的"上传失败"更能帮客户解决问题
     const serverMsg = err?.message && err.message !== 'no key' && err.message !== 'Network error' ? err.message : ''
     showToast({ message: serverMsg || L.value.errUploadFail, duration: serverMsg ? 6000 : 3000 })
@@ -911,12 +1181,24 @@ async function onSubmit() {
   // 清洗单号：Booking.com 确认号复制过来带小数点（如 6231.516.538），统一去掉点和空格
   form.booking_no = (form.booking_no || '').replace(/[.\s]+/g, '')
   if (!form.booking_no) return showToast(L.value.errBookingNo)
+  const isPassport = form.document_type === 'passport'
+  if (!form.passport_image) return showToast(isPassport ? L.value.errPassport : `${L.value.uploadBtn}: ${docPhotoLabel.value}`)
+  if (!form.handheld_image) return showToast(isPassport ? L.value.errHandheld : `${L.value.uploadBtn}: ${handheldPhotoLabel.value}`)
+  if (isTaiwanPassport.value) {
+    docPhotoCard.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    return showToast({ message: L.value.twBlock, duration: 4000 })
+  }
+  form.document_no = (form.document_no || '').replace(/\s+/g, '').toUpperCase()
   if (!form.document_no) return showToast(L.value.errDocNo)
-  if (!form.surname || !form.given_name) return showToast(L.value.errName)
-  form.date_of_birth = buildDob()
-  if (!form.date_of_birth) return showToast(L.value.errDob)
-  if (!form.passport_image) return showToast(L.value.errPassport)
-  if (!form.handheld_image) return showToast(L.value.errHandheld)
+  if (isIdCard.value) {
+    if (!form.name_cn) return showToast(L.value.errNameCn)
+    form.date_of_birth = idCardBirth(form.document_no)
+    if (!form.date_of_birth) return showToast(L.value.errIdNo)
+  } else {
+    if (!form.surname || !form.given_name) return showToast(L.value.errName)
+    form.date_of_birth = buildDob()
+    if (!form.date_of_birth) return showToast(L.value.errDob)
+  }
   if (!form.checkin_date) return showToast(L.value.errCheckinDate)
   if (!form.checkin_time) return showToast(L.value.errCheckinTime)
   if (!form.checkout_date) return showToast(L.value.errCheckoutDate)
@@ -933,6 +1215,7 @@ async function onSubmit() {
       surname: form.surname,
       given_name: form.given_name,
       middle_name: form.middle_name || undefined,
+      name_cn: form.name_cn || undefined,
       date_of_birth: form.date_of_birth,
       passport_image: form.passport_image,
       handheld_image: form.handheld_image,
@@ -1106,6 +1389,76 @@ async function onSubmit() {
   border-color: var(--accent, #c8a97e);
   background: #fdf3e3;
   color: #8a5a23;
+}
+
+.doc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.doc-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #e8e0d3;
+  background: #fdfbf7;
+  color: #4a3728;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.doc-btn.active {
+  border-color: var(--accent, #c8a97e);
+  background: #fdf3e3;
+  color: #8a5a23;
+}
+.doc-icon { font-size: 20px; flex-shrink: 0; }
+
+.ocr-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ocr-loading { background: #fdf3e3; color: #8a5a23; }
+.ocr-done { background: #eef6ee; color: #3d7a3d; }
+.ocr-failed { background: #f6f2ec; color: #7a6a58; }
+
+.doc-tip {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff8e8;
+  border: 1px solid #f0dcae;
+  color: #6b4e1f;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.doc-tip p { margin: 0; }
+.doc-tip-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.doc-tip-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #c69a62, #ae7b43);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.text-input.ocr-filled {
+  border-color: #9cc79c;
+  background: #f6fbf6;
 }
 
 .text-input {

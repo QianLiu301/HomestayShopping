@@ -720,6 +720,7 @@ export default {
     docPassport: '外国人护照',
     docHkMo: '港澳通行证',
     docTaiwan: '台湾通行证',
+    docIdCard: '居民身份证',
     docNo: '证件号码',
     groupedView: '按订单分组',
     allView: '全部记录',
