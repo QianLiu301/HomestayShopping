@@ -16,7 +16,7 @@
 
       <el-alert v-if="error" type="error" :closable="false" show-icon :title="$t('stayGuide.loadFailed')" :description="error" style="margin-bottom: 12px" />
 
-      <el-table v-loading="loading" :data="filtered" stripe>
+      <el-table v-loading="loading && !list.length" :data="filtered" stripe>
         <el-table-column :label="$t('stayGuide.name')" min-width="140">
           <template #default="{ row }">
             <div style="font-weight: 600">{{ row.name }}</div>
@@ -82,11 +82,20 @@ async function copy(text, msg) {
 }
 const open = url => window.open(url, '_blank')
 
+// 上次的列表存在本地：再次打开时立刻显示，同时在后台刷新
+const CACHE_KEY = 'stay_guides_cache_v1'
+try {
+  const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null')
+  if (Array.isArray(cached)) list.value = cached
+} catch {}
+
 async function load() {
+  // 已有缓存时不挡住表格，只让刷新按钮转圈
   loading.value = true
   error.value = ''
   try {
     list.value = await getHomestays()
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(list.value)) } catch {}
   } catch (err) {
     error.value = err?.message || String(err)
   } finally {

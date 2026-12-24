@@ -57,17 +57,20 @@ export async function getHomestay(id) {
   return data ? resolveFiles(app, data) : null
 }
 
-// 全部房源（按更新时间倒序），后台列表用
+// 全部房源（按更新时间倒序），后台列表用。
+// 只取列表要的字段（完整文档 233 套约 1.3MB，只取这些约 60KB），并且各页并行请求。
+const LIST_FIELDS = { _id: true, name: true, nameEn: true, address: true, addressEn: true, tags: true, updateTime: true }
+
 export async function getHomestays() {
   const app = await getApp()
-  const db = app.database()
-  const all = []
+  const col = app.database().collection('homestays')
   const batch = 100
-  for (;;) {
-    const res = await db.collection('homestays').orderBy('updateTime', 'desc').skip(all.length).limit(batch).get()
-    const rows = res.data || []
-    all.push(...rows)
-    if (rows.length < batch) break
-  }
-  return all
+  const { total } = await col.count()
+  const pages = await Promise.all(
+    Array.from({ length: Math.ceil(total / batch) }, (_, i) =>
+      col.orderBy('updateTime', 'desc').skip(i * batch).limit(batch).field(LIST_FIELDS).get())
+  )
+  // 分页期间若有房源更新，可能出现重复，按 _id 去重
+  const seen = new Set()
+  return pages.flatMap(r => r.data || []).filter(r => !seen.has(r._id) && seen.add(r._id))
 }
