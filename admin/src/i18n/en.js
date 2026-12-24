@@ -25,6 +25,7 @@ export default {
     guides: 'Guides',
     wishes: 'Wish Pool',
     guestRegistrations: 'Guest Registrations',
+    stayGuides: 'Check-in Guides',
     reviews: 'Reviews',
     accounts: 'Accounts',
     logout: 'Logout'
@@ -706,6 +707,23 @@ export default {
   },
 
   // Guest Registrations
+  stayGuide: {
+    title: 'Check-in Guides',
+    subtitle: '{n} properties (synced from the WeChat mini program)',
+    search: 'Search name, address, tag',
+    refresh: 'Refresh',
+    loadFailed: 'Failed to load properties',
+    name: 'Property',
+    address: 'Address',
+    updated: 'Updated',
+    actions: 'Actions',
+    copyCheckin: 'Check-in Link',
+    copyGuide: 'Guide Link',
+    open: 'Open',
+    checkinCopied: 'Check-in link copied',
+    guideCopied: 'Guide link copied',
+    tip: 'Send the check-in link to guests of this property: the registration page and the success page show this property\'s check-in guide, and the registration is tagged with the property.',
+  },
   guestReg: {
     searchPlaceholder: 'Search name / booking no...',
     statusFilter: 'Declaration Status',

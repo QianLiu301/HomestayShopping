@@ -54,6 +54,7 @@ export const MENU_PERMISSIONS = {
   '/wishes':  [ROLE_OWNER, ROLE_ADMIN, ROLE_CS],
   '/reviews': [ROLE_OWNER, ROLE_ADMIN, ROLE_CS],
   '/guest-registrations': [ROLE_OWNER, ROLE_ADMIN, ROLE_CS, ROLE_TRANSFER_OPS],  // owner/admin + 客服 + 接送专员
+  '/stay-guides': [ROLE_OWNER, ROLE_ADMIN, ROLE_CS, ROLE_TRANSFER_OPS],          // 入住指南（复制登记链接）
 
   // 系统
   '/payment':  [ROLE_OWNER, ROLE_FINANCE],   // 财务只读

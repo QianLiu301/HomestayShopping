@@ -864,16 +864,15 @@ const platforms = [
   { value: 'expedia', label: 'Expedia' },
 ]
 
-// 专属登记链接 ?h=<房源ID>&n=<房源名>（入住指南网站"登记链接"按钮生成）：
-// 登记页顶部和成功页显示这套房的入住指南，登记时一并记下房源
-const GUIDE_BASE = (import.meta.env.VITE_GUIDE_URL || 'https://homestay-web-topaz.vercel.app').replace(/\/$/, '')
+// 专属登记链接 ?h=<房源ID>&n=<房源名>（后台「入住指南」页的"登记链接"按钮生成）：
+// 登记页顶部和成功页显示这套房的入住指南（本站 /stay/<房源ID>），登记时一并记下房源
 const homestay = (() => {
   const q = new URLSearchParams(window.location.search)
   const id = (q.get('h') || '').trim()
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return { id: '', name: '' }
   return { id, name: (q.get('n') || '').trim().slice(0, 100) }
 })()
-const guideUrl = homestay.id ? `${GUIDE_BASE}/detail/${encodeURIComponent(homestay.id)}` : ''
+const guideUrl = homestay.id ? `/stay/${encodeURIComponent(homestay.id)}` : ''
 
 // 从其它页面返回时恢复"登记成功"状态（跳转是整页导航，组件状态会丢失）
 const CHECKIN_DONE_KEY = 'checkin_done'

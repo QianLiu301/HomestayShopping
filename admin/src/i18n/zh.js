@@ -25,6 +25,7 @@ export default {
     guides: '攻略管理',
     wishes: '许愿池',
     guestRegistrations: '住宿登记',
+    stayGuides: '入住指南',
     reviews: '评价管理',
     accounts: '账号管理',
     logout: '退出登录'
@@ -703,6 +704,23 @@ export default {
   },
 
   // Guest Registrations (住宿登记)
+  stayGuide: {
+    title: '入住指南',
+    subtitle: '共 {n} 套房源（数据来自微信小程序，小程序里修改后这里自动更新）',
+    search: '搜索房源名称、地址、标签',
+    refresh: '刷新',
+    loadFailed: '房源加载失败',
+    name: '房源',
+    address: '地址',
+    updated: '更新时间',
+    actions: '操作',
+    copyCheckin: '登记链接',
+    copyGuide: '指南链接',
+    open: '打开',
+    checkinCopied: '登记链接已复制：客人登记前后都能看到这套房的入住指南',
+    guideCopied: '入住指南链接已复制',
+    tip: '把"登记链接"发给住这套房的客人：登记页顶部和登记成功后都会显示这套房的入住指南，登记记录也会自动标上房源。',
+  },
   guestReg: {
     searchPlaceholder: '搜索姓名/预约单号...',
     statusFilter: '申报状态',

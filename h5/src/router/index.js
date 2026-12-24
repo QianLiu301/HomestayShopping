@@ -84,6 +84,12 @@ const routes = [
     meta: { tabBar: true }
   },
   {
+    // 入住指南（数据来自微信小程序云开发），每套房一个链接：/stay/<房源ID>
+    path: '/stay/:id',
+    name: 'StayGuide',
+    component: () => import('../views/StayGuide.vue')
+  },
+  {
     path: '/checkin',
     name: 'Checkin',
     component: () => import('../views/Checkin.vue')
