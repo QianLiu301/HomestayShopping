@@ -121,6 +121,12 @@ def create_guest_registration():
     if not passport_image.startswith('private/') or not handheld_image.startswith('private/'):
         return error_response('Please upload both passport photos')
 
+    # 专属登记链接带来的房源（入住指南 ID + 名称）；名称默认作为房间备注，管理员可改
+    homestay_id = (data.get('homestay_id') or '').strip()
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', homestay_id):
+        homestay_id = None
+    homestay_name = ((data.get('homestay_name') or '').strip()[:100] or None) if homestay_id else None
+
     def _parse_date(raw):
         try:
             return date.fromisoformat((raw or '').strip())
@@ -149,6 +155,14 @@ def create_guest_registration():
     if existing:
         return success_response({'id': existing.id, 'duplicate': True}, 'Already registered')
 
+    # 房间备注：同一订单已有备注（管理员填过）就沿用，否则用链接里的房源名称
+    room_note = db.session.query(GuestRegistration.room_note).filter(
+        GuestRegistration.platform == platform,
+        GuestRegistration.booking_no == booking_no,
+        GuestRegistration.room_note.isnot(None),
+        GuestRegistration.room_note != '',
+    ).limit(1).scalar() or homestay_name
+
     reg = GuestRegistration(
         platform=platform,
         booking_no=booking_no,
@@ -161,6 +175,9 @@ def create_guest_registration():
         given_name=given_name,
         middle_name=middle_name,
         name_cn=name_cn,
+        homestay_id=homestay_id,
+        homestay_name=homestay_name,
+        room_note=room_note,
         date_of_birth=dob,
         passport_image=passport_image,
         handheld_image=handheld_image,

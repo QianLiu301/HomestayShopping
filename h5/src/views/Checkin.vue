@@ -47,6 +47,10 @@
       <div class="success-icon">✅</div>
       <h2 class="success-title">{{ L.successTitle }}</h2>
       <p class="success-desc">{{ L.successDesc }}</p>
+      <a v-if="guideUrl" :href="guideUrl" target="_blank" rel="noopener" class="guide-main-btn">
+        <span class="guide-main-title">📖 {{ L.guideBtn }}</span>
+        <span class="guide-main-sub">{{ homestay.name || L.guideSub }}</span>
+      </a>
       <div class="register-again-box">
         <p class="register-again-tip">⚠️ {{ L.registerAllTip }}</p>
         <button type="button" class="register-again-btn" @click="registerAnother">
@@ -75,6 +79,14 @@
 
     <!-- 登记表单 -->
     <div v-else class="form-body">
+      <a v-if="guideUrl" :href="guideUrl" target="_blank" rel="noopener" class="guide-card">
+        <span class="guide-card-icon">🏠</span>
+        <span class="guide-card-text">
+          <span class="guide-card-title">{{ L.guideTitle }}<template v-if="homestay.name"> · {{ homestay.name }}</template></span>
+          <span class="guide-card-sub">{{ L.guideSub }}</span>
+        </span>
+        <span class="guide-card-arrow">›</span>
+      </a>
       <div class="card">
         <div class="card-title">{{ L.platformLabel }} <span class="required">*</span></div>
         <div class="platform-grid">
@@ -392,6 +404,9 @@ const DICT = {
     twBlock: "Please register with your Taiwan Residents Mainland Travel Permit instead of a passport.",
     errNameCn: "Please enter your name",
     errIdNo: "Please check your ID number",
+    guideTitle: "Your Check-in Guide",
+    guideSub: "Address, directions, Wi-Fi and house tips",
+    guideBtn: "View Your Check-in Guide",
   },
   zh: {
     title: '住宿登记',
@@ -478,6 +493,9 @@ const DICT = {
     twBlock: "请改用台胞证登记，护照暂无法用于登记",
     errNameCn: "请填写姓名",
     errIdNo: "请核对身份证号码",
+    guideTitle: "您的入住指南",
+    guideSub: "地址、路线、WiFi 和入住须知",
+    guideBtn: "查看入住指南",
   },
   ja: {
     title: '宿泊登録',
@@ -564,6 +582,9 @@ const DICT = {
     twBlock: "パスポートではなく台胞証でご登録ください",
     errNameCn: "氏名をご入力ください",
     errIdNo: "身分証番号をご確認ください",
+    guideTitle: "チェックインガイド",
+    guideSub: "住所・アクセス・Wi-Fi・ご利用案内",
+    guideBtn: "チェックインガイドを見る",
   },
   ko: {
     title: '숙박 등록',
@@ -650,6 +671,9 @@ const DICT = {
     twBlock: "여권 대신 대포증으로 등록해 주세요",
     errNameCn: "이름을 입력해 주세요",
     errIdNo: "신분증 번호를 확인해 주세요",
+    guideTitle: "체크인 안내",
+    guideSub: "주소, 오시는 길, Wi-Fi, 이용 안내",
+    guideBtn: "체크인 안내 보기",
   },
   ru: {
     title: 'Регистрация проживания',
@@ -736,6 +760,9 @@ const DICT = {
     twBlock: "Пожалуйста, зарегистрируйтесь по разрешению 台胞证 вместо паспорта",
     errNameCn: "Введите имя",
     errIdNo: "Проверьте номер удостоверения",
+    guideTitle: "Ваш гид по заселению",
+    guideSub: "Адрес, как добраться, Wi-Fi и правила",
+    guideBtn: "Открыть гид по заселению",
   },
   es: {
     title: 'Registro de alojamiento',
@@ -822,6 +849,9 @@ const DICT = {
     twBlock: "Regístrese con el permiso de residentes de Taiwán en lugar del pasaporte",
     errNameCn: "Introduzca su nombre",
     errIdNo: "Revise su número de identidad",
+    guideTitle: "Su guía de llegada",
+    guideSub: "Dirección, cómo llegar, Wi-Fi y normas",
+    guideBtn: "Ver guía de llegada",
   },
 }
 
@@ -833,6 +863,17 @@ const platforms = [
   { value: 'agoda', label: 'Agoda' },
   { value: 'expedia', label: 'Expedia' },
 ]
+
+// 专属登记链接 ?h=<房源ID>&n=<房源名>（入住指南网站"登记链接"按钮生成）：
+// 登记页顶部和成功页显示这套房的入住指南，登记时一并记下房源
+const GUIDE_BASE = (import.meta.env.VITE_GUIDE_URL || 'https://homestay-web-topaz.vercel.app').replace(/\/$/, '')
+const homestay = (() => {
+  const q = new URLSearchParams(window.location.search)
+  const id = (q.get('h') || '').trim()
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return { id: '', name: '' }
+  return { id, name: (q.get('n') || '').trim().slice(0, 100) }
+})()
+const guideUrl = homestay.id ? `${GUIDE_BASE}/detail/${encodeURIComponent(homestay.id)}` : ''
 
 // 从其它页面返回时恢复"登记成功"状态（跳转是整页导航，组件状态会丢失）
 const CHECKIN_DONE_KEY = 'checkin_done'
@@ -896,7 +937,8 @@ const checkinTimeOptions = (() => {
 
 // ===== 入住/离开日期日历选择 =====
 const showCalendar = ref(false)
-let calTarget = 'in'
+// 用 ref：离开日期日历的最早可选日要随"正在选入住/离开"重新计算
+const calTarget = ref('in')
 
 function fmtDate(d) {
   const pad = n => String(n).padStart(2, '0')
@@ -904,7 +946,7 @@ function fmtDate(d) {
 }
 
 const calMinDate = computed(() => {
-  if (calTarget === 'out' && form.checkin_date) {
+  if (calTarget.value === 'out' && form.checkin_date) {
     const d = new Date(form.checkin_date)
     d.setDate(d.getDate() + 1)
     return d
@@ -922,13 +964,13 @@ const calMaxDate = computed(() => {
 })
 
 function openCalendar(target) {
-  calTarget = target
+  calTarget.value = target
   showCalendar.value = true
 }
 
 function onCalendarConfirm(date) {
   const val = fmtDate(date)
-  if (calTarget === 'in') {
+  if (calTarget.value === 'in') {
     form.checkin_date = val
     // 入住日期改晚于原离开日期时，清空离开日期
     if (form.checkout_date && form.checkout_date <= val) {
@@ -1210,6 +1252,8 @@ async function onSubmit() {
       given_name: form.given_name,
       middle_name: form.middle_name || undefined,
       name_cn: form.name_cn || undefined,
+      homestay_id: homestay.id || undefined,
+      homestay_name: homestay.name || undefined,
       date_of_birth: form.date_of_birth,
       passport_image: form.passport_image,
       handheld_image: form.handheld_image,
@@ -1384,6 +1428,41 @@ async function onSubmit() {
   background: #fdf3e3;
   color: #8a5a23;
 }
+
+.guide-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fdf3e3, #f8e7cc);
+  border: 1px solid #ecd3a8;
+  color: #4a3728;
+  text-decoration: none;
+}
+.guide-card-icon { font-size: 26px; }
+.guide-card-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.guide-card-title { font-size: 15px; font-weight: 700; color: #8a5a23; }
+.guide-card-sub { font-size: 12px; color: #7a6a58; }
+.guide-card-arrow { font-size: 24px; color: #ae7b43; }
+
+.guide-main-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 18px auto 6px;
+  max-width: 420px;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #c69a62, #ae7b43);
+  color: #fff;
+  text-decoration: none;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(174, 123, 67, 0.3);
+}
+.guide-main-title { font-size: 17px; font-weight: 700; }
+.guide-main-sub { font-size: 13px; opacity: 0.9; }
 
 .doc-grid {
   display: grid;

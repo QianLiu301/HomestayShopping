@@ -1293,6 +1293,8 @@ class GuestRegistration(db.Model):
     given_name = db.Column(db.String(100), nullable=False)
     middle_name = db.Column(db.String(100))
     name_cn = db.Column(db.String(50))  # 中文姓名（身份证 / 港澳台通行证）
+    homestay_id = db.Column(db.String(64))     # 入住指南房源 ID（来自专属登记链接 ?h=）
+    homestay_name = db.Column(db.String(100))  # 房源名称（来自专属登记链接 ?n=）
     date_of_birth = db.Column(db.Date, nullable=False)
     passport_image = db.Column(db.String(255), nullable=False)   # 私密存储 key: private/<uuid>.<ext>
     handheld_image = db.Column(db.String(255), nullable=False)   # 手持护照照片 key
@@ -1325,6 +1327,8 @@ class GuestRegistration(db.Model):
             'given_name': self.given_name,
             'middle_name': self.middle_name,
             'name_cn': self.name_cn,
+            'homestay_id': self.homestay_id,
+            'homestay_name': self.homestay_name,
             'full_name': self._full_name(),
             'date_of_birth': self.date_of_birth.isoformat() if self.date_of_birth else None,
             'passport_image': self.passport_image,
