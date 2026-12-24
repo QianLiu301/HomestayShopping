@@ -23,6 +23,9 @@
             <div v-if="row.nameEn" class="muted">{{ row.nameEn }}</div>
           </template>
         </el-table-column>
+        <el-table-column :label="$t('stayGuide.shortCode')" width="90">
+          <template #default="{ row }"><span class="code">{{ codes[row._id] || '-' }}</span></template>
+        </el-table-column>
         <el-table-column prop="address" :label="$t('stayGuide.address')" min-width="260" show-overflow-tooltip />
         <el-table-column :label="$t('stayGuide.updated')" width="150">
           <template #default="{ row }">{{ fmtTime(row.updateTime) }}</template>
@@ -45,6 +48,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getHomestays } from '../utils/homestayGuide'
+import { getStayLinkCodes } from '../api'
 
 // 顾客站点地址（登记链接 / 入住指南链接都指向这里）
 const SITE = (import.meta.env.VITE_SITE_URL || 'https://shanghai-tour-guide.com').replace(/\/$/, '')
@@ -61,8 +65,19 @@ const filtered = computed(() => {
     .some(v => typeof v === 'string' && v.toLowerCase().includes(k)))
 })
 
-const guideUrl = row => `${SITE}/stay/${encodeURIComponent(row._id)}`
-const checkinUrl = row => `${SITE}/checkin?h=${encodeURIComponent(row._id)}&n=${encodeURIComponent(row.name || '')}`
+// 每套房一个短码，链接短又好看：/c/K7M3P（登记）、/g/K7M3P（指南）
+// 短码还没取到时退回旧的长链接，旧链接一直可用
+const codes = ref({})
+const guideUrl = row => (codes.value[row._id] ? `${SITE}/g/${codes.value[row._id]}` : `${SITE}/stay/${encodeURIComponent(row._id)}`)
+const checkinUrl = row => (codes.value[row._id] ? `${SITE}/c/${codes.value[row._id]}` : `${SITE}/checkin?h=${encodeURIComponent(row._id)}&n=${encodeURIComponent(row.name || '')}`)
+
+const CODES_KEY = 'stay_link_codes_v1'
+try { codes.value = JSON.parse(localStorage.getItem(CODES_KEY) || '{}') || {} } catch {}
+async function loadCodes(rows) {
+  const res = await getStayLinkCodes(rows.map(r => ({ id: r._id, name: r.name || '' })))
+  codes.value = { ...codes.value, ...(res?.data || {}) }
+  try { localStorage.setItem(CODES_KEY, JSON.stringify(codes.value)) } catch {}
+}
 
 function fmtTime(v) {
   if (!v) return '-'
@@ -96,6 +111,7 @@ async function load() {
   try {
     list.value = await getHomestays()
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(list.value)) } catch {}
+    await loadCodes(list.value).catch(() => {})
   } catch (err) {
     error.value = err?.message || String(err)
   } finally {
@@ -106,6 +122,7 @@ onMounted(load)
 </script>
 
 <style scoped>
+.code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; letter-spacing: 1px; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .head-actions { display: flex; gap: 8px; }
 .title { font-size: 16px; font-weight: 600; }

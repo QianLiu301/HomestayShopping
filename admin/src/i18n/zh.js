@@ -705,6 +705,7 @@ export default {
 
   // Guest Registrations (住宿登记)
   stayGuide: {
+    shortCode: '短码',
     title: '入住指南',
     subtitle: '共 {n} 套房源（数据来自微信小程序，小程序里修改后这里自动更新）',
     search: '搜索房源名称、地址、标签',

@@ -116,3 +116,6 @@ export const uploadGuestDoc = (file, ocrType) => {
 export const submitGuestRegistration = (data) => api.post('/guest-registrations', data)
 
 export default api
+
+// 入住登记 / 入住指南短链接：短码换成房源 ID 和房名
+export const getStayLink = (code) => api.get(`/stay-links/${encodeURIComponent(code)}`)

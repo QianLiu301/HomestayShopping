@@ -708,6 +708,7 @@ export default {
 
   // Guest Registrations
   stayGuide: {
+    shortCode: 'Short code',
     title: 'Check-in Guides',
     subtitle: '{n} properties (synced from the WeChat mini program)',
     search: 'Search name, address, tag',

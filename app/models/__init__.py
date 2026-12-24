@@ -1342,3 +1342,16 @@ class GuestRegistration(db.Model):
             'status': self.status,
             'created_at': self.created_at.isoformat() if self.created_at else None,
         }
+
+
+class StayLink(db.Model):
+    """入住登记 / 入住指南的短链接：每套房（小程序云开发里的房源 ID）一个短码，如 /c/K7M3P"""
+    __tablename__ = 'stay_links'
+
+    code = db.Column(db.String(8), primary_key=True)
+    homestay_id = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    homestay_name = db.Column(db.String(100), default='')
+    created_at = db.Column(db.DateTime, default=china_now)
+
+    def to_dict(self):
+        return {'code': self.code, 'homestay_id': self.homestay_id, 'homestay_name': self.homestay_name or ''}

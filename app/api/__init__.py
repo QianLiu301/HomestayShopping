@@ -18,3 +18,4 @@ from app.api import wishes
 from app.api import accounts
 from app.api import guides
 from app.api import checkin
+from app.api import stay_links

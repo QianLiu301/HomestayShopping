@@ -274,10 +274,13 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { showToast, showImagePreview } from 'vant'
 import { getHomestay } from '../utils/homestayGuide'
+import { getStayLink } from '../api'
 import { GUEST_LANGUAGES, PACKS, pickGuestLanguage, saveGuestLanguage, localizeHomestay } from '../utils/guestI18n'
 
 const route = useRoute()
-const id = String(route.params.id || '')
+// /stay/<房源ID> 或短链接 /g/<短码>
+const code = String(route.params.code || '').toUpperCase()
+const id = ref(String(route.params.id || ''))
 
 const lang = ref(pickGuestLanguage(String(route.query.lang || '')))
 const T = computed(() => PACKS[lang.value])
@@ -350,14 +353,11 @@ const num = computed(() => {
 
 // 登记页支持的语言里有的就带过去
 const CHECKIN_LANGS = ['zh', 'en', 'ko', 'ru']
-const checkinLink = computed(() => ({
-  path: '/checkin',
-  query: {
-    h: id,
-    n: h.value?.name || undefined,
-    lang: CHECKIN_LANGS.includes(lang.value) ? lang.value : undefined,
-  },
-}))
+const checkinLink = computed(() => {
+  const l = CHECKIN_LANGS.includes(lang.value) ? lang.value : undefined
+  if (code) return { path: `/c/${code}`, query: { lang: l } }
+  return { path: '/checkin', query: { h: id.value, n: h.value?.name || undefined, lang: l } }
+})
 
 // 网格里用缩略图（腾讯云数据万象），点开预览用原图；缩略图打不开时换回原图
 const thumb = url => (/^https?:\/\//.test(url || '') ? url + (url.includes('?') ? '&' : '?') + 'imageMogr2/thumbnail/400x/quality/80' : url)
@@ -395,7 +395,7 @@ async function copy(value) {
 
 // 分享：手机浏览器用系统分享，不支持时复制链接
 async function share() {
-  const url = `${location.origin}/stay/${encodeURIComponent(id)}?lang=${lang.value}`
+  const url = `${location.origin}${code ? `/g/${code}` : `/stay/${encodeURIComponent(id.value)}`}?lang=${lang.value}`
   const title = `${text.value.name} - ${T.value.checkinGuide}`
   if (navigator.share) {
     try { await navigator.share({ title, url }); return } catch (e) { if (e?.name === 'AbortError') return }
@@ -431,7 +431,11 @@ function onMapSelect(action) {
 
 onMounted(async () => {
   try {
-    h.value = await getHomestay(id)
+    if (code) {
+      const res = await getStayLink(code).catch(() => null)
+      id.value = res?.data?.homestay_id || ''
+    }
+    h.value = id.value ? await getHomestay(id.value) : null
     if (h.value) document.title = `${localizeHomestay(h.value, lang.value).name} - ${T.value.checkinGuide}`
   } catch (err) {
     console.error('guide load failed', err)

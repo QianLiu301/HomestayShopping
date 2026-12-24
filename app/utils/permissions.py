@@ -197,6 +197,8 @@ ROUTE_PERMISSIONS = [
     # 住宿登记（护照等敏感证件，仅 owner/admin）
     ('/api/admin/guest-registrations', CAN_MANAGE_GUEST_REG, CAN_MANAGE_GUEST_REG),
     ('/api/admin/guest-doc',           CAN_MANAGE_GUEST_REG, CAN_MANAGE_GUEST_REG),
+    # 入住指南短链接（后台"入住指南"页）
+    ('/api/admin/stay-links',          CAN_MANAGE_GUEST_REG, CAN_MANAGE_GUEST_REG),
 ]
 
 

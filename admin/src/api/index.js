@@ -181,3 +181,6 @@ export const deleteAccount = id => http.delete(`/admin/accounts/${id}`)
 
 // 导出原始 http 实例（用于特殊场景：blob 文件下载、自定义 headers 等）
 export default http
+
+// 入住指南短链接：给房源取短码，返回 {房源ID: 短码}
+export const getStayLinkCodes = items => http.post('/admin/stay-links', { items })
