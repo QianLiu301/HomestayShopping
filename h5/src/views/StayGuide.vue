@@ -5,6 +5,8 @@
     <div v-else-if="!h" class="state-box">
       <div class="state-icon">🏠</div>
       <p>{{ loadError ? t('加载失败，请稍后刷新重试', 'Failed to load. Please refresh and try again.') : t('房源不存在', 'Guide not found') }}</p>
+      <!-- 读不到云开发数据时（如域名尚未加入安全来源）退回旧的指南网站；?stay=1 让旧站不再跳回这里 -->
+      <a v-if="loadError" :href="legacyUrl" class="btn btn-primary">{{ t('打开备用页面', 'Open backup page') }}</a>
     </div>
 
     <template v-else>
@@ -213,6 +215,9 @@ const numbers = computed(() => {
   return out
 })
 const num = key => numbers.value[key]
+
+const LEGACY_GUIDE = (import.meta.env.VITE_LEGACY_GUIDE_URL || 'https://homestay-web-topaz.vercel.app').replace(/\/$/, '')
+const legacyUrl = `${LEGACY_GUIDE}/detail/${encodeURIComponent(id)}?stay=1`
 
 const checkinLink = computed(() => ({ path: '/checkin', query: { h: id, n: h.value?.name || undefined } }))
 
