@@ -129,7 +129,7 @@
 
         <router-link :to="checkinLink" class="checkin-link">
           <span class="checkin-title">📝 {{ t('住宿登记', 'Guest Registration') }}</span>
-          <span class="checkin-sub">{{ t('每位入住客人需在入住后 24 小时内登记', 'Every guest must register within 24 hours of check-in') }}</span>
+          <span class="checkin-sub">{{ t('所有入住客人请在入住当天 24 小时内完成登记', 'All guests please register within 24 hours on the day of check-in') }}</span>
         </router-link>
       </main>
     </template>
