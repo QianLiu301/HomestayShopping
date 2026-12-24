@@ -69,11 +69,11 @@ const filtered = computed(() => {
     .some(v => typeof v === 'string' && v.toLowerCase().includes(k)))
 })
 
-// 每套房用房名拼音做链接：/c/hongqiang（登记）、/g/hongqiang（指南），重复的自动加 2
+// 每套房用房名拼音做链接：/hongqiang（登记）、/g/hongqiang（指南），重复的自动加 2
 // 短码还没取到时退回旧的长链接，旧链接一直可用
 const codes = ref({})
 const guideUrl = row => (codes.value[row._id] ? `${SITE}/g/${codes.value[row._id]}` : `${SITE}/stay/${encodeURIComponent(row._id)}`)
-const checkinUrl = row => (codes.value[row._id] ? `${SITE}/c/${codes.value[row._id]}` : `${SITE}/checkin?h=${encodeURIComponent(row._id)}&n=${encodeURIComponent(row.name || '')}`)
+const checkinUrl = row => (codes.value[row._id] ? `${SITE}/${codes.value[row._id]}` : `${SITE}/checkin?h=${encodeURIComponent(row._id)}&n=${encodeURIComponent(row.name || '')}`)
 
 const CODES_KEY = 'stay_link_codes_v2'
 try { codes.value = JSON.parse(localStorage.getItem(CODES_KEY) || '{}') || {} } catch {}

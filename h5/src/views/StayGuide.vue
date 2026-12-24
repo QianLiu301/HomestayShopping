@@ -355,7 +355,7 @@ const num = computed(() => {
 const CHECKIN_LANGS = ['zh', 'en', 'ko', 'ru']
 const checkinLink = computed(() => {
   const l = CHECKIN_LANGS.includes(lang.value) ? lang.value : undefined
-  if (code.value) return { path: `/c/${code.value}`, query: { lang: l } }
+  if (code.value) return { path: `/${code.value}`, query: { lang: l } }
   return { path: '/checkin', query: { h: id.value, n: h.value?.name || undefined, lang: l } }
 })
 

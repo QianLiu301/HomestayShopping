@@ -95,7 +95,7 @@ const routes = [
     component: () => import('../views/Checkin.vue')
   },
   {
-    // 短链接：后台"入住指南"页复制的登记链接 /c/hongqiang、指南链接 /g/hongqiang（房名拼音）
+    // 短链接：指南 /g/hongqiang；登记 /c/hongqiang 是旧写法，现在复制的是 /hongqiang（见最后一条）
     path: '/c/:code',
     name: 'CheckinShort',
     component: () => import('../views/Checkin.vue')
@@ -114,6 +114,13 @@ const routes = [
     path: '/terms',
     name: 'Terms',
     component: () => import('../views/Terms.vue')
+  },
+  {
+    // 登记短链接 /hongqiang（房名拼音）：放在最后，网站自己的页面优先匹配
+    // 页面名都在后台 stay_links.py 的 RESERVED 里，新房源的拼音不会和页面撞名
+    path: '/:code([A-Za-z0-9-]{2,40})',
+    name: 'CheckinRoot',
+    component: () => import('../views/Checkin.vue')
   }
 ]
 

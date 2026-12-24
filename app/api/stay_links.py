@@ -2,7 +2,8 @@
 入住登记 / 入住指南的短链接
 
 小程序房源 ID 有 32 位，登记链接里还带着中文房名，复制出来很长。
-现在每套房用房名拼音做链接：shanghai-tour-guide.com/c/hongqiang（登记）、/g/hongqiang（指南）。
+现在每套房用房名拼音做链接：shanghai-tour-guide.com/hongqiang（登记）、/g/hongqiang（指南）。
+旧的 /c/hongqiang 登记链接也能打开。
 拼音重复的房源后面加数字（静安 jingan、景安 jingan2），后台可以手动改。
 第一版发出去的随机短码链接（/c/K7M3P）继续可用。
 """
@@ -23,6 +24,16 @@ ID_RE = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
 LOOKUP_RE = re.compile(r'^[A-Za-z0-9-]{2,40}$')
 SLUG_RE = re.compile(r'^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$')
 MAX_BATCH = 500
+
+# 登记链接是 shanghai-tour-guide.com/<拼音>，不能和网站自己的页面、静态文件夹同名
+# 网站以后加新页面时，把页面名加到这里
+RESERVED = {
+    'c', 'g', 'shop', 'product', 'cart', 'tickets', 'ticket-checkout', 'ticket-order-result',
+    'ticket-order-query', 'guides', 'transfer', 'checkout', 'order-result', 'order-query',
+    'stay', 'checkin', 'privacy', 'terms', 'api', 'assets', 'admin', 'static', 'uploads',
+    'images', 'about', 'contact', 'faq', 'help', 'login', 'logout', 'register', 'search',
+    'home', 'index', 'orders', 'order', 'account', 'user', 'pay', 'payment', 'blog', 'news',
+}
 
 # 自动转换会读错的多音字房名，手动指定拼音
 PINYIN_OVERRIDES = {
@@ -55,6 +66,8 @@ def name_to_slug(name):
 
 
 def _slug_taken(slug, homestay_id):
+    if slug in RESERVED:
+        return True
     other = StayLink.query.filter_by(slug=slug).first()
     return other is not None and other.homestay_id != homestay_id
 
@@ -136,6 +149,8 @@ def admin_update_stay_link(homestay_id):
     link = StayLink.query.filter_by(homestay_id=homestay_id).first()
     if not link:
         return error_response('请先刷新页面，生成链接后再修改', 404)
+    if slug in RESERVED:
+        return error_response(f'{slug} 是网站页面的名字，不能用')
     if _slug_taken(slug, homestay_id):
         return error_response(f'{slug} 已被其他房源使用')
     # 不能和别的房源的随机短码撞上

@@ -908,8 +908,11 @@ const homestay = reactive((() => {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return { id: '', name: '', code: '' }
   return { id, name: (q.get('n') || '').trim().slice(0, 100), code: '' }
 })())
-// 短链接 /c/hongqiang（房名拼音）或第一版的 /c/K7M3P：向后台换成房源 ID 和房名（旧的 ?h=&n= 链接照常可用）
-const shortCode = (window.location.pathname.match(/^\/c\/([A-Za-z0-9-]{2,40})\/?$/) || [])[1] || ''
+// 短链接 /hongqiang（房名拼音），旧的 /c/hongqiang、/c/K7M3P 也可以：向后台换成房源 ID 和房名（旧的 ?h=&n= 链接照常可用）
+const shortCode = (() => {
+  const m = window.location.pathname.match(/^\/(?:c\/)?([A-Za-z0-9-]{2,40})\/?$/)
+  return m && m[1].toLowerCase() !== 'checkin' ? m[1] : ''
+})()
 if (shortCode) {
   getStayLink(shortCode).then(res => {
     const d = res?.data
