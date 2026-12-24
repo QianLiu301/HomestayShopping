@@ -135,7 +135,6 @@
           <van-loading size="14px" color="#8a5a23" /> {{ L.ocrLoading }}
         </div>
         <div v-else-if="ocrState === 'done'" class="ocr-banner ocr-done">✓ {{ L.ocrDone }}</div>
-        <div v-else-if="ocrState === 'failed'" class="ocr-banner ocr-failed">{{ L.ocrFailed }}</div>
         <div v-if="docTip" class="doc-tip">
           <p>💡 {{ docTip.text }}</p>
           <div class="doc-tip-actions">
@@ -384,7 +383,6 @@ const DICT = {
     idNoPlaceholder: "18-digit ID number",
     ocrLoading: "Reading your document…",
     ocrDone: "Details filled in from your photo. Please check them below and correct anything that is wrong.",
-    ocrFailed: "We couldn't read the photo automatically. Please fill in the details below.",
     privacyNoteDoc: "This photo is used only for the accommodation registration required by law, including reading your document details automatically. It will not be used for any other purpose.",
     twPassportTip: "Friendly reminder: for accommodation registration in mainland China, guests from Taiwan need to register with the Mainland Travel Permit for Taiwan Residents (台胞证). A passport cannot be used for this registration. Thank you for understanding!",
     cnPassportTip: "Friendly reminder: Chinese citizens please register with your Resident ID Card, and Hong Kong / Macao residents with your Mainland Travel Permit (回乡证).",
@@ -471,7 +469,6 @@ const DICT = {
     idNoPlaceholder: "18 位身份证号码",
     ocrLoading: "正在识别证件信息…",
     ocrDone: "已根据照片自动填写，请在下方核对，有误可直接修改。",
-    ocrFailed: "未能自动识别，请在下方手动填写。",
     privacyNoteDoc: "照片仅用于法律要求的民宿住宿登记申报（包括自动识别证件信息），不作任何其他用途。",
     twPassportTip: "温馨提示：根据大陆住宿登记要求，台湾同胞入住请使用\"台湾居民来往大陆通行证（台胞证）\"登记，护照暂无法用于登记，感谢理解！",
     cnPassportTip: "温馨提示：中国公民请使用居民身份证登记，港澳居民请使用\"港澳居民来往内地通行证（回乡证）\"登记。",
@@ -558,7 +555,6 @@ const DICT = {
     idNoPlaceholder: "18桁の身分証番号",
     ocrLoading: "証明書を読み取り中…",
     ocrDone: "写真から自動入力しました。下記をご確認のうえ、誤りがあれば修正してください。",
-    ocrFailed: "自動で読み取れませんでした。下記にご入力ください。",
     privacyNoteDoc: "この写真は法律で義務付けられた宿泊登録（証明書情報の自動読み取りを含む）のみに使用され、他の用途には一切使用されません。",
     twPassportTip: "ご案内：中国大陸での宿泊登録では、台湾からのお客様は「台湾居民来往大陸通行証（台胞証）」でのご登録が必要です。パスポートではご登録いただけません。ご理解のほどお願いいたします。",
     cnPassportTip: "ご案内：中国籍の方は居民身分証、香港・マカオ居民の方は「回郷証」でご登録ください。",
@@ -645,7 +641,6 @@ const DICT = {
     idNoPlaceholder: "18자리 신분증 번호",
     ocrLoading: "증명서를 인식하는 중…",
     ocrDone: "사진에서 자동으로 입력했습니다. 아래 내용을 확인하고 틀린 부분은 수정해 주세요.",
-    ocrFailed: "자동 인식에 실패했습니다. 아래에 직접 입력해 주세요.",
     privacyNoteDoc: "이 사진은 법률상 요구되는 숙박 등록(증명서 정보 자동 인식 포함)에만 사용되며, 다른 용도로는 일절 사용되지 않습니다.",
     twPassportTip: "안내: 중국 대륙 숙박 등록 규정에 따라 대만 고객께서는 \"대만 주민 대륙 왕래 통행증(대포증)\"으로 등록해 주셔야 하며, 여권으로는 등록할 수 없습니다. 양해 부탁드립니다.",
     cnPassportTip: "안내: 중국 국적자는 주민신분증으로, 홍콩·마카오 주민은 \"회향증\"으로 등록해 주세요.",
@@ -732,7 +727,6 @@ const DICT = {
     idNoPlaceholder: "18-значный номер",
     ocrLoading: "Распознаём документ…",
     ocrDone: "Данные заполнены по фото. Проверьте их ниже и исправьте, если что-то не так.",
-    ocrFailed: "Не удалось распознать фото автоматически. Заполните данные ниже.",
     privacyNoteDoc: "Фото используется только для обязательной по закону регистрации проживания, включая автоматическое распознавание данных документа, и ни для каких других целей.",
     twPassportTip: "Обратите внимание: для регистрации проживания в материковом Китае жителям Тайваня нужно использовать разрешение для въезда на материк (台胞证). Паспорт для регистрации не подходит. Спасибо за понимание!",
     cnPassportTip: "Обратите внимание: граждане КНР регистрируются по удостоверению личности, жители Гонконга и Макао — по разрешению 回乡证.",
@@ -819,7 +813,6 @@ const DICT = {
     idNoPlaceholder: "Número de 18 dígitos",
     ocrLoading: "Leyendo su documento…",
     ocrDone: "Datos rellenados a partir de su foto. Revíselos abajo y corrija lo que no esté bien.",
-    ocrFailed: "No pudimos leer la foto automáticamente. Rellene los datos abajo.",
     privacyNoteDoc: "Esta foto se usa únicamente para el registro de alojamiento exigido por la ley, incluida la lectura automática de los datos del documento, y para ningún otro fin.",
     twPassportTip: "Aviso: para el registro de alojamiento en China continental, los huéspedes de Taiwán deben registrarse con el Permiso de Viaje al Continente para Residentes de Taiwán (台胞证). El pasaporte no sirve para este registro. ¡Gracias por su comprensión!",
     cnPassportTip: "Aviso: los ciudadanos chinos deben registrarse con su documento de identidad, y los residentes de Hong Kong / Macao con su permiso 回乡证.",
@@ -976,7 +969,7 @@ const handheldPhotoLabel = computed(() => {
 })
 
 // ===== 证件自动识别（腾讯云 OCR，后端在上传证件照时顺带识别） =====
-// ocrState: '' 未识别 / loading / done / failed（未开启识别时保持 ''，客人照常手填）
+// ocrState: '' 未识别或识别不到（客人照常手填，不显示提示）/ loading / done
 const ocrState = ref('')
 const ocrCountry = ref('')  // 护照签发国/国籍（ISO 三位码），用于台湾护照等提醒
 const ocrFilled = reactive({ document_no: false, name_cn: false, surname: false, given_name: false, dob: false })
@@ -1154,8 +1147,9 @@ async function onFileChange(e) {
     if (isDoc) form.passport_image = key
     else form.handheld_image = key
     if (isDoc && seq === ocrSeq) {
+      // 识别不到（未开启、额度用完或照片不清）时不打扰客人，静默回到手动填写
       if (res.data?.ocr) { applyOcr(res.data.ocr); ocrState.value = 'done' }
-      else ocrState.value = res.data?.ocr_enabled ? 'failed' : ''
+      else ocrState.value = ''
     }
   } catch (err) {
     if (isDoc && seq === ocrSeq) ocrState.value = ''
@@ -1431,7 +1425,6 @@ async function onSubmit() {
 }
 .ocr-loading { background: #fdf3e3; color: #8a5a23; }
 .ocr-done { background: #eef6ee; color: #3d7a3d; }
-.ocr-failed { background: #f6f2ec; color: #7a6a58; }
 
 .doc-tip {
   margin-top: 12px;
