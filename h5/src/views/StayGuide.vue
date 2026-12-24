@@ -1,7 +1,8 @@
 <template>
-  <!-- 照着小程序 pages/detail 做的入住指引页：区块顺序、配色、六种语言都和小程序一致 -->
+  <!-- 内容、区块顺序和六种语言照小程序 pages/detail；样式按我们网站的米金色，手机优先 -->
   <div class="detail-page" :class="['lang-' + lang, { rtl: lang === 'ar' }]">
     <div class="lang-bar">
+      <div class="lang-inner">
       <button
         v-for="l in GUEST_LANGUAGES"
         :key="l.code"
@@ -10,6 +11,7 @@
         :class="{ active: l.code === lang }"
         @click="switchLanguage(l.code)"
       >{{ l.label }}</button>
+      </div>
     </div>
 
     <div class="header-banner">
@@ -22,10 +24,8 @@
     <div v-if="h" class="content-wrap">
       <!-- 1 民宿地址 -->
       <section class="section-card">
-        <div class="section-number">1</div>
-        <div class="section-title">{{ T.address }}</div>
+        <div class="section-head"><span class="section-number">1</span><span class="section-title">{{ T.address }}</span></div>
         <div class="info-block">
-          <div class="info-label">【{{ T.address }}】</div>
           <div class="info-content">{{ text.address }}</div>
           <div v-if="lang !== 'zh' && text.address !== h.address" class="address-zh">
             <div class="address-zh-label">{{ T.addressZh }}</div>
@@ -39,15 +39,14 @@
           </div>
         </div>
         <div v-if="h.navigation" class="info-block">
-          <div class="info-label">【{{ T.afterArrival }}】</div>
+          <div class="info-label">{{ T.afterArrival }}</div>
           <div class="info-content highlight">{{ text.navigation }}</div>
         </div>
       </section>
 
       <!-- 客服电话 -->
       <section v-if="contacts.length" class="section-card">
-        <div class="section-number">{{ num.contact }}</div>
-        <div class="section-title">{{ T.contactUs }}</div>
+        <div class="section-head"><span class="section-number">{{ num.contact }}</span><span class="section-title">{{ T.contactUs }}</span></div>
         <div class="contact-list">
           <a v-for="c in contacts" :key="c.key" :href="`tel:${h[c.key]}`" class="contact-item">
             <span class="contact-label">{{ T[c.label] }}</span>
@@ -62,15 +61,13 @@
 
       <!-- 温馨提示 -->
       <section v-if="h.notes" class="section-card">
-        <div class="section-number">{{ num.notes }}</div>
-        <div class="section-title">{{ T.notes }}</div>
+        <div class="section-head"><span class="section-number">{{ num.notes }}</span><span class="section-title">{{ T.notes }}</span></div>
         <div class="notes-content"><span>{{ text.notes }}</span></div>
       </section>
 
       <!-- 门锁密码 + 宾客登记须知 -->
       <section class="section-card">
-        <div class="section-number">{{ num.doorPassword }}</div>
-        <div class="section-title">{{ hasDoor ? T.doorSection : T.registerLabel }}</div>
+        <div class="section-head"><span class="section-number">{{ num.doorPassword }}</span><span class="section-title">{{ hasDoor ? T.doorSection : T.registerLabel }}</span></div>
 
         <div v-if="h.doorPassword">
           <div class="password-label">🔐 {{ T.doorPassword }}</div>
@@ -105,8 +102,7 @@
 
       <!-- 入住/退房时间 -->
       <section v-if="h.checkInTime || h.checkOutTime" class="section-card">
-        <div class="section-number">{{ num.checkTime }}</div>
-        <div class="section-title">{{ T.checkTime }}</div>
+        <div class="section-head"><span class="section-number">{{ num.checkTime }}</span><span class="section-title">{{ T.checkTime }}</span></div>
         <div class="time-box">
           <div v-if="h.checkInTime" class="time-item">
             <div class="time-info">
@@ -126,8 +122,7 @@
 
       <!-- WiFi -->
       <section v-if="h.wifiName" class="section-card">
-        <div class="section-number">{{ num.wifi }}</div>
-        <div class="section-title">{{ T.wifi }}</div>
+        <div class="section-head"><span class="section-number">{{ num.wifi }}</span><span class="section-title">{{ T.wifi }}</span></div>
         <div class="wifi-info">
           <div class="wifi-row">
             <span class="wifi-label">{{ T.wifiName }}:</span>
@@ -144,8 +139,7 @@
 
       <!-- 视频指引 -->
       <section v-if="h.videoUrl" class="section-card">
-        <div class="section-number">{{ num.video }}</div>
-        <div class="section-title">{{ T.video }}</div>
+        <div class="section-head"><span class="section-number">{{ num.video }}</span><span class="section-title">{{ T.video }}</span></div>
         <div class="video-wrap">
           <video ref="guideVideo" :src="h.videoUrl" controls playsinline preload="metadata" class="guide-video"></video>
           <button type="button" class="speed-btn" @click="cycleSpeed('guideVideo')">{{ speeds.guideVideo }}x</button>
@@ -158,8 +152,7 @@
 
       <!-- 图片指引 -->
       <section v-if="h.images?.length" class="section-card">
-        <div class="section-number">{{ num.images }}</div>
-        <div class="section-title">{{ T.images }}</div>
+        <div class="section-head"><span class="section-number">{{ num.images }}</span><span class="section-title">{{ T.images }}</span></div>
         <div class="images-grid">
           <img
             v-for="(img, i) in h.images"
@@ -176,15 +169,13 @@
 
       <!-- 文本指引 -->
       <section v-if="h.textGuide" class="section-card">
-        <div class="section-number">{{ num.textGuide }}</div>
-        <div class="section-title">{{ T.textGuide }}</div>
+        <div class="section-head"><span class="section-number">{{ num.textGuide }}</span><span class="section-title">{{ T.textGuide }}</span></div>
         <div class="info-block"><div class="info-content">{{ text.textGuide }}</div></div>
       </section>
 
       <!-- 房源内部视频 -->
       <section v-if="h.interiorVideoUrl" class="section-card">
-        <div class="section-number">{{ num.interiorVideo }}</div>
-        <div class="section-title">{{ T.interiorVideo }}</div>
+        <div class="section-head"><span class="section-number">{{ num.interiorVideo }}</span><span class="section-title">{{ T.interiorVideo }}</span></div>
         <div class="video-wrap">
           <video ref="interiorVideo" :src="h.interiorVideoUrl" controls playsinline preload="metadata" class="guide-video"></video>
           <button type="button" class="speed-btn" @click="cycleSpeed('interiorVideo')">{{ speeds.interiorVideo }}x</button>
@@ -196,8 +187,7 @@
 
       <!-- 房源内部图片 -->
       <section v-if="h.interiorImages?.length" class="section-card">
-        <div class="section-number">{{ num.interiorImages }}</div>
-        <div class="section-title">{{ T.interiorImages }}</div>
+        <div class="section-head"><span class="section-number">{{ num.interiorImages }}</span><span class="section-title">{{ T.interiorImages }}</span></div>
         <div class="images-grid">
           <img
             v-for="(img, i) in h.interiorImages"
@@ -214,15 +204,13 @@
 
       <!-- 公共交通 -->
       <section v-if="h.publicTransport" class="section-card">
-        <div class="section-number">{{ num.transport }}</div>
-        <div class="section-title">{{ T.transport }}</div>
+        <div class="section-head"><span class="section-number">{{ num.transport }}</span><span class="section-title">{{ T.transport }}</span></div>
         <div class="info-block"><div class="info-content">{{ text.publicTransport }}</div></div>
       </section>
 
       <!-- 停车场 -->
       <section v-if="h.parkingLatitude || h.parkingInfo" class="section-card">
-        <div class="section-number">{{ num.parking }}</div>
-        <div class="section-title">{{ T.parking }}</div>
+        <div class="section-head"><span class="section-number">{{ num.parking }}</span><span class="section-title">{{ T.parking }}</span></div>
         <div v-if="h.parkingLatitude && h.parkingLongitude" class="info-block">
           <div class="action-row">
             <button type="button" class="nav-btn" @click="openMap(h.parkingLatitude, h.parkingLongitude, h.parkingLocationName || T.parking, T.noParkingLocation)">
@@ -232,15 +220,14 @@
           </div>
         </div>
         <div v-if="h.parkingInfo" class="info-block">
-          <div class="info-label">【{{ T.parkingInfo }}】</div>
+          <div class="info-label">{{ T.parkingInfo }}</div>
           <div class="info-content">{{ text.parkingInfo }}</div>
         </div>
       </section>
 
       <!-- 房屋信息 -->
       <section v-if="houseInfo.length" class="section-card">
-        <div class="section-number">{{ num.houseInfo }}</div>
-        <div class="section-title">{{ T.houseInfo }}</div>
+        <div class="section-head"><span class="section-number">{{ num.houseInfo }}</span><span class="section-title">{{ T.houseInfo }}</span></div>
         <div class="house-info-grid">
           <div v-for="item in houseInfo" :key="item.key" class="house-info-item">
             <span class="house-info-value">{{ h[item.key] }}{{ item.unit || '' }}</span>
@@ -251,8 +238,7 @@
 
       <!-- 房间设施 -->
       <section v-if="facilities.length" class="section-card">
-        <div class="section-number">{{ num.facilities }}</div>
-        <div class="section-title">{{ T.facilities }}</div>
+        <div class="section-head"><span class="section-number">{{ num.facilities }}</span><span class="section-title">{{ T.facilities }}</span></div>
         <div class="facilities-list">
           <div v-for="f in facilities" :key="f.key" class="facility-item">
             <div class="facility-label">{{ f.icon }} {{ T[f.label] }}</div>
@@ -457,259 +443,246 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* 尺寸按小程序换算：750rpx = 375px，即 rpx ÷ 2 */
+/* 网站样式：米色底、金棕色按钮，手机优先；电脑上顶部通栏，内容居中 */
 .detail-page {
+  --gold: #ae7b43;
+  --gold-light: #c69a62;
+  --ink: #4a3728;
+  --muted: #8a7a68;
+  --soft: #fdf3e3;
+  --line: #ecd3a8;
   min-height: 100vh;
-  background-color: #f5f5f5;
-  color: #333;
+  background: #faf6f0;
+  color: var(--ink);
   font-size: 14px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  max-width: 600px;
-  margin: 0 auto;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 button { font: inherit; border: none; cursor: pointer; }
 a { text-decoration: none; }
 
-/* 语言栏：六种语言一行，滚动时固定在顶部；阿拉伯语页面里顺序也不变 */
+/* 语言栏：滚动时固定在顶部，手机上可以左右滑 */
 .lang-bar {
   position: sticky;
   top: 0;
   z-index: 100;
-  display: flex;
-  justify-content: space-between;
-  padding: 7px 6px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid #f0e6d8;
   direction: ltr;
-  background-color: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+.lang-inner {
+  display: flex;
+  gap: 6px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 12px;
   overflow-x: auto;
+  scrollbar-width: none;
 }
+.lang-inner::-webkit-scrollbar { display: none; }
 .lang-item {
-  flex: 1 0 auto;
-  padding: 7px 6px;
+  flex: 0 0 auto;
+  padding: 5px 12px;
   font-size: 13px;
-  line-height: 18px;
-  color: #555;
-  text-align: center;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #e8dccb;
+  border-radius: 999px;
   white-space: nowrap;
-  border-radius: 16px;
-  background: none;
 }
-.lang-item.active { color: #333; font-weight: 600; background-color: #f5a623; }
+.lang-item.active { color: #fff; font-weight: 600; background: linear-gradient(135deg, var(--gold-light), var(--gold)); border-color: transparent; }
 
-.header-banner { position: relative; min-height: 115px; background: #f5a623; overflow: hidden; }
+.header-banner { background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 100%); color: #fff; }
 .banner-content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-height: 115px;
-  padding: 20px 0 32px;
-  box-sizing: border-box;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 22px 16px 38px;
+  text-align: center;
 }
-.welcome-text { font-size: 19px; color: #333; margin-bottom: 6px; font-weight: 500; padding: 0 16px; text-align: center; }
-.page-title { font-size: 21px; font-weight: 700; color: #333; }
+.welcome-text { font-size: 14px; opacity: 0.92; margin-bottom: 4px; }
+.page-title { font-size: 22px; font-weight: 700; letter-spacing: 1px; }
 
-.content-wrap { padding: 10px; margin-top: -20px; position: relative; z-index: 10; }
+.content-wrap { max-width: 640px; margin: -22px auto 0; padding: 0 12px; position: relative; z-index: 10; }
 
 .section-card {
-  background-color: #fff;
-  border-radius: 12px;
-  padding: 16px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 14px;
   margin-bottom: 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  position: relative;
+  box-shadow: 0 2px 10px rgba(74, 55, 40, 0.06);
 }
-.section-card + .section-card { margin-top: 22px; }
+.section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .section-number {
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 30px;
-  height: 30px;
-  background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
-  color: #fff;
-  font-size: 18px;
-  font-weight: 700;
-  display: flex;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+  background: var(--soft);
   border-radius: 50%;
 }
-.section-title { text-align: center; font-size: 16px; font-weight: 600; color: #333; margin-bottom: 16px; padding-top: 10px; }
+.section-title { font-size: 16px; font-weight: 700; }
 
-.info-block { margin-bottom: 14px; }
+.info-block { margin-bottom: 12px; }
 .info-block:last-child { margin-bottom: 0; }
-.info-label { font-size: 15px; font-weight: 600; color: #333; margin-bottom: 6px; }
-.info-content { font-size: 14px; color: #333; line-height: 1.6; margin-bottom: 4px; }
-.info-content.highlight { color: #f5a623; font-weight: 500; }
+.info-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.info-content { font-size: 14px; line-height: 1.65; }
+.info-content.highlight { padding: 8px 10px; color: #8a5a23; background: var(--soft); border-radius: 8px; }
 
-.action-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .nav-btn, .copy-btn, .download-btn { white-space: nowrap; flex-shrink: 0; }
 .nav-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 8px 16px;
-  background-color: #4a90e2;
-  color: #fff;
-  border-radius: 6px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  border-radius: 999px;
 }
 .copy-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 16px;
-  background-color: #f0f0f0;
-  color: #666;
-  border-radius: 6px;
+  padding: 7px 15px;
   font-size: 14px;
+  font-weight: 600;
+  color: #8a5a23;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
 }
-.copy-btn.small { padding: 4px 10px; font-size: 12px; border-radius: 4px; }
+.copy-btn.small { padding: 3px 10px; font-size: 12px; }
 
-.address-zh { margin-top: 8px; padding: 8px 10px; background-color: #f8f9fa; border-radius: 6px; }
-.address-zh-label { font-size: 11px; color: #888; margin-bottom: 3px; }
-.address-zh-text { font-size: 15px; color: #333; line-height: 1.5; direction: ltr; user-select: all; }
+.address-zh { margin-top: 8px; padding: 8px 10px; background: #f8f4ee; border-radius: 8px; }
+.address-zh-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.address-zh-text { font-size: 15px; line-height: 1.5; direction: ltr; user-select: all; }
 
+.contact-list { display: flex; flex-direction: column; gap: 6px; }
 .contact-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding: 10px 12px;
-  margin-bottom: 8px;
-  background: linear-gradient(135deg, #f5a623 0%, #f5c842 100%);
-  border-radius: 6px;
+  color: var(--ink);
+  background: var(--soft);
+  border-radius: 10px;
 }
-.contact-item:last-child { margin-bottom: 0; }
-.contact-label { flex: 1; min-width: 0; font-size: 14px; color: #fff; font-weight: 500; }
-.contact-right { display: flex; align-items: center; flex-shrink: 0; }
-.contact-icon { display: inline-block; width: 30px; text-align: center; }
-.contact-phone { min-width: 110px; font-size: 14px; color: #fff; font-weight: 600; text-align: left; }
-.contact-tip { margin-top: 10px; font-size: 12px; color: #888; text-align: center; }
+.contact-label { flex: 1; min-width: 0; font-size: 14px; }
+.contact-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.contact-phone { font-size: 15px; font-weight: 700; color: var(--gold); }
+.contact-tip { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: center; }
 
-.notes-content { background-color: #fff8e6; border-radius: 6px; padding: 12px; border-left: 3px solid #ffc107; }
-.notes-content span { font-size: 14px; color: #666; line-height: 1.8; }
+.notes-content { padding: 10px 12px; background: var(--soft); border-left: 3px solid var(--gold-light); border-radius: 8px; }
+.notes-content span { font-size: 14px; line-height: 1.75; }
 
-.password-label { font-size: 14px; color: #666; margin-bottom: 6px; text-align: center; }
+.password-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
 .password-display {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background-color: #fff8e6;
-  border-radius: 6px;
-  border: 1px dashed #ffc107;
-  min-height: 70px;
-  box-sizing: border-box;
-  text-align: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--soft);
+  border: 1px dashed var(--gold-light);
+  border-radius: 10px;
 }
-.password-display.compact { min-height: 0; padding: 8px 12px; }
-.password-text { font-size: 18px; font-weight: 600; color: #333; letter-spacing: 2px; line-height: 1; word-break: break-all; }
-.password-text.password-sentence { font-size: 15px; letter-spacing: 0; line-height: 1.5; word-break: normal; overflow-wrap: break-word; }
+.password-display.compact { justify-content: flex-start; padding: 10px 12px; }
+.password-text { font-size: 20px; font-weight: 700; letter-spacing: 2px; word-break: break-all; }
+.password-text.password-sentence { font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.5; word-break: normal; overflow-wrap: break-word; }
 
-.register-box { margin-top: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.5; color: #333; background-color: #f8f9fa; border-radius: 6px; }
+.register-box { margin-top: 10px; padding: 12px; font-size: 13px; line-height: 1.6; background: #f8f4ee; border-radius: 10px; }
 .register-box.flush { margin-top: 0; }
-.register-title { margin-bottom: 4px; font-size: 14px; font-weight: 600; }
-.register-warn { margin: 5px 0; }
-.register-btn-row { margin-top: 8px; text-align: center; }
+.register-title { margin-bottom: 4px; font-size: 14px; font-weight: 700; }
+.register-warn { margin: 4px 0; color: #b4532a; }
+.register-btn-row { margin-top: 10px; }
 .register-btn {
-  display: inline-block;
-  padding: 7px 24px;
-  font-size: 14px;
-  line-height: 1.4;
+  display: block;
+  padding: 10px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
   color: #fff;
-  background-color: #4a90e2;
-  border-radius: 5px;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  border-radius: 999px;
+  box-shadow: 0 4px 10px rgba(174, 123, 67, 0.28);
 }
 
-.time-box {
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  background: linear-gradient(135deg, #fff9e6 0%, #fff3cc 100%);
-  border-radius: 8px;
-  padding: 16px 10px;
-  margin-top: 10px;
-}
-.time-item { display: flex; align-items: center; flex: 1; justify-content: center; }
+.time-box { display: flex; gap: 8px; }
+.time-item { flex: 1; padding: 10px 12px; background: var(--soft); border-radius: 10px; }
 .time-info { display: flex; flex-direction: column; }
-.time-label { font-size: 12px; color: #999; margin-bottom: 4px; }
-.time-value { font-size: 18px; font-weight: bold; color: #333; }
-.time-divider { width: 1px; height: 30px; background: #e0e0e0; margin: 0 10px; }
+.time-label { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.time-value { font-size: 20px; font-weight: 700; }
+.time-divider { display: none; }
 
-.wifi-info { background-color: #f8f9fa; border-radius: 6px; padding: 12px; }
-.wifi-row { display: flex; align-items: center; margin-bottom: 8px; }
-.wifi-row:last-child { margin-bottom: 0; }
-.wifi-label { font-size: 14px; color: #666; min-width: 90px; margin-right: 8px; }
-.wifi-value { flex: 1; min-width: 0; font-size: 14px; color: #333; font-weight: 500; word-break: break-all; }
+.wifi-info { display: flex; flex-direction: column; gap: 8px; }
+.wifi-row { display: flex; align-items: center; gap: 8px; }
+.wifi-label { width: 64px; flex-shrink: 0; font-size: 13px; color: var(--muted); }
+.wifi-value { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; word-break: break-all; }
 
-.video-wrap { position: relative; border-radius: 8px; overflow: hidden; }
-.guide-video { display: block; width: 100%; height: 200px; object-fit: cover; background: #000; }
+.video-wrap { position: relative; border-radius: 10px; overflow: hidden; background: #000; }
+.guide-video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; object-fit: contain; background: #000; }
 .speed-btn {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  padding: 4px 10px;
-  border-radius: 10px;
+  top: 8px;
+  right: 8px;
+  padding: 3px 9px;
   font-size: 12px;
-  z-index: 10;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 999px;
 }
-.media-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.media-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
 .media-actions.end { justify-content: flex-end; }
-.video-tip { flex: 1; min-width: 0; margin-right: 8px; font-size: 12px; color: #999; }
-.download-btn {
-  display: flex;
-  align-items: center;
-  padding: 6px 14px;
-  background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
-  color: #fff;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 500;
-}
+.video-tip { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+.download-btn { padding: 4px 12px; font-size: 12px; font-weight: 600; color: #8a5a23; border: 1px solid var(--line); border-radius: 999px; }
 
 .images-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.guide-image { width: 100%; height: 100px; object-fit: cover; border-radius: 6px; background-color: #f0f0f0; cursor: zoom-in; }
+.guide-image { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #f0ebe3; cursor: zoom-in; }
 
-.house-info-grid { display: flex; gap: 5px; }
-.house-info-item {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 0;
-  background: #fff8e6;
-  border-radius: 6px;
-}
-.house-info-value { font-size: 16px; font-weight: 700; color: #f5a623; white-space: nowrap; }
-.house-info-label { font-size: 11px; color: #666; margin-top: 3px; text-align: center; }
+.house-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 6px; }
+.house-info-item { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; background: var(--soft); border-radius: 10px; }
+.house-info-value { font-size: 16px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+.house-info-label { font-size: 11px; color: var(--muted); margin-top: 2px; text-align: center; }
 
-.facilities-list { display: flex; flex-direction: column; gap: 12px; }
-.facility-item { background: #f9f9f9; border-radius: 6px; padding: 10px; }
-.facility-label { font-weight: 600; color: #333; margin-bottom: 4px; font-size: 14px; }
-.facility-content { color: #666; font-size: 13px; line-height: 1.6; }
+.facilities-list { display: flex; flex-direction: column; gap: 8px; }
+.facility-item { padding: 10px 12px; background: #f8f4ee; border-radius: 10px; }
+.facility-label { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.facility-content { font-size: 13px; line-height: 1.6; color: #5f4f40; }
 
-.bottom-bar { padding: 10px 20px 20px; background-color: #fff; }
+.bottom-bar { max-width: 640px; margin: 4px auto 0; padding: 4px 12px 28px; }
 .share-btn-large {
   width: 100%;
-  height: 48px;
-  background: linear-gradient(135deg, #f5a623 0%, #f5c842 100%);
-  color: #fff;
-  border-radius: 24px;
-  font-size: 16px;
-  font-weight: 600;
+  height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #8a5a23;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
 }
 
-.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 100px 0; color: #999; }
-.empty-icon { font-size: 50px; margin-bottom: 12px; }
-.loading-wrap { text-align: center; padding: 100px 0; color: #999; }
+.empty { display: flex; flex-direction: column; align-items: center; padding: 90px 0; color: var(--muted); }
+.empty-icon { font-size: 46px; margin-bottom: 10px; }
+.loading-wrap { text-align: center; padding: 90px 0; color: var(--muted); }
+
+/* 平板、电脑上留白多一点 */
+@media (min-width: 700px) {
+  .section-card { padding: 18px 20px; }
+  .banner-content { padding: 30px 16px 46px; }
+  .page-title { font-size: 26px; }
+  .images-grid { grid-template-columns: repeat(4, 1fr); }
+}
 
 /* 韩语按词换行 */
 .lang-ko { word-break: keep-all; }
@@ -720,8 +693,7 @@ a { text-decoration: none; }
 /* 阿拉伯语：从右往左排版，号码和密码仍从左往右 */
 .rtl { direction: rtl; }
 .rtl .info-content, .rtl .facility-content, .rtl .notes-content { text-align: right; }
-.rtl .notes-content { border-left: none; border-right: 3px solid #ffc107; }
+.rtl .notes-content { border-left: none; border-right: 3px solid var(--gold-light); }
 .rtl .contact-phone, .rtl .wifi-value, .rtl .time-value, .rtl .password-text:not(.password-sentence) { direction: ltr; unicode-bidi: isolate; }
 .rtl .wifi-value { text-align: right; }
-.rtl .wifi-label, .rtl .video-tip { margin-right: 0; margin-left: 8px; }
 </style>
