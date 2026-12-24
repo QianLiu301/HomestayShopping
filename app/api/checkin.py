@@ -46,7 +46,7 @@ def guest_registration_upload():
 
     try:
         ocr_type = (request.form.get('ocr') or '').strip().lower()
-        if ocr_type in VALID_DOC_TYPES and tencent_ocr.is_enabled():
+        if ocr_type in VALID_DOC_TYPES and tencent_ocr.is_available():
             key, image_bytes = upload_private_file(file, _private_folder(), return_bytes=True)
             return success_response({'key': key, 'ocr_enabled': True,
                                      'ocr': tencent_ocr.recognize(ocr_type, image_bytes)}, 'Uploaded')

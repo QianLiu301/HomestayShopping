@@ -7,6 +7,10 @@
 未配置 TENCENTCLOUD_SECRET_ID / TENCENTCLOUD_SECRET_KEY 时 is_enabled() 为 False，
 登记页照常手动填写。
 
+每月调用上限：OCR_MONTHLY_LIMIT（默认 1000 = 腾讯云每月免费额度；0 = 关闭识别）。
+计数存在 settings 表（key = ocr_usage_YYYY-MM，按北京时间分月），每次调用前先占一次额度，
+失败的调用也算（腾讯云部分失败请求同样计费）。用满后本月不再识别，客人手动填写。
+
 recognize() 返回统一结构（识别不到的字段为空字符串），失败返回 None，从不抛异常：
     {document_no, surname, given_name, name_cn, date_of_birth (YYYY-MM-DD),
      nationality (ISO 3166 三位码，护照才有), issuing_country}
@@ -38,6 +42,58 @@ ACTIONS = {
 
 def is_enabled():
     return bool(os.getenv('TENCENTCLOUD_SECRET_ID') and os.getenv('TENCENTCLOUD_SECRET_KEY'))
+
+
+def monthly_limit():
+    try:
+        return max(0, int(os.getenv('OCR_MONTHLY_LIMIT', '1000')))
+    except ValueError:
+        return 1000
+
+
+def _usage_key():
+    from app.models import china_now
+    return f"ocr_usage_{china_now().strftime('%Y-%m')}"
+
+
+def usage_this_month():
+    from app.models import Setting
+    try:
+        return int(Setting.get_value(_usage_key(), '0'))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _reserve_quota():
+    """原子地占用本月一次额度；已用满返回 False。"""
+    from app import db
+    from app.models import Setting
+    limit = monthly_limit()
+    if limit <= 0:
+        return False
+    key = _usage_key()
+    sql = db.text("UPDATE settings SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT) "
+                  "WHERE key = :k AND CAST(value AS INTEGER) < :lim")
+    try:
+        if db.session.execute(sql, {'k': key, 'lim': limit}).rowcount:
+            db.session.commit()
+            return True
+        if Setting.query.filter_by(key=key).first() is None:
+            db.session.add(Setting(key=key, value='1', description='腾讯云 OCR 本月调用次数'))
+            db.session.commit()
+            return True
+        db.session.rollback()
+        current_app.logger.warning(f'[ocr] monthly limit {limit} reached, recognition paused until next month')
+        return False
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.warning(f'[ocr] quota check failed: {e}')
+        return False
+
+
+def is_available():
+    """已配置密钥、且本月额度未用完。"""
+    return is_enabled() and usage_this_month() < monthly_limit()
 
 
 def _sign(key, msg):
@@ -242,6 +298,8 @@ def recognize(doc_type, image_bytes):
     """识别证件照片，返回统一字段 dict；未配置、超时或识别失败返回 None。"""
     action = ACTIONS.get(doc_type)
     if not action or not is_enabled() or not image_bytes:
+        return None
+    if not _reserve_quota():
         return None
     params = {'ImageBase64': base64.b64encode(image_bytes).decode('ascii')}
     if doc_type == 'idcard':
