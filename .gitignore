@@ -42,3 +42,6 @@ admin/node_modules/
 
 # Uploads
 uploads/
+
+# 本地私密上传（护照照片等）
+private_uploads/

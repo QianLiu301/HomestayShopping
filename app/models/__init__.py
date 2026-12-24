@@ -1287,11 +1287,12 @@ class GuestRegistration(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     platform = db.Column(db.String(20), nullable=False)  # booking / trip / agoda / expedia
     booking_no = db.Column(db.String(100), nullable=False)
-    document_type = db.Column(db.String(20), default='passport')  # passport / hkmo / taiwan
+    document_type = db.Column(db.String(20), default='passport')  # passport / hkmo / taiwan / idcard
     document_no = db.Column(db.String(50))  # 证件号码
     surname = db.Column(db.String(100), nullable=False)
     given_name = db.Column(db.String(100), nullable=False)
     middle_name = db.Column(db.String(100))
+    name_cn = db.Column(db.String(50))  # 中文姓名（身份证 / 港澳台通行证）
     date_of_birth = db.Column(db.Date, nullable=False)
     passport_image = db.Column(db.String(255), nullable=False)   # 私密存储 key: private/<uuid>.<ext>
     handheld_image = db.Column(db.String(255), nullable=False)   # 手持护照照片 key
@@ -1305,6 +1306,14 @@ class GuestRegistration(db.Model):
     created_at = db.Column(db.DateTime, default=china_now)
     updated_at = db.Column(db.DateTime, default=china_now, onupdate=china_now)
 
+    def _full_name(self):
+        english = ' '.join(filter(None, [self.surname, self.middle_name, self.given_name]))
+        if self.document_type == 'idcard' and self.name_cn:
+            return self.name_cn
+        if self.name_cn:
+            return f'{self.name_cn} ({english})'
+        return english
+
     def to_dict(self):
         return {
             'id': self.id,
@@ -1315,7 +1324,8 @@ class GuestRegistration(db.Model):
             'surname': self.surname,
             'given_name': self.given_name,
             'middle_name': self.middle_name,
-            'full_name': ' '.join(filter(None, [self.surname, self.middle_name, self.given_name])),
+            'name_cn': self.name_cn,
+            'full_name': self._full_name(),
             'date_of_birth': self.date_of_birth.isoformat() if self.date_of_birth else None,
             'passport_image': self.passport_image,
             'handheld_image': self.handheld_image,

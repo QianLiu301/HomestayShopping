@@ -240,6 +240,7 @@ def _auto_migrate(app):
         ('guest_registrations', 'checkout_date', 'DATE'),
         ('guest_registrations', 'room_note', 'VARCHAR(100)'),
         ('guest_registrations', 'group_id', 'VARCHAR(40)'),
+        ('guest_registrations', 'name_cn', 'VARCHAR(50)'),
 
         # 许愿池
         ('wishes', 'contact_name', 'VARCHAR(50)'),

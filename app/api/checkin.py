@@ -7,12 +7,13 @@ from datetime import datetime, date, timedelta
 from flask import request, current_app, Response
 from app.api import api_bp
 from app.models import GuestRegistration, china_now
-from app import db
+from app import db, limiter
 from app.utils import success_response, error_response, admin_required, paginate_query, escape_like
 from app.utils.storage import upload_private_file, get_private_file
+from app.utils import tencent_ocr
 
 VALID_PLATFORMS = {'booking', 'trip', 'agoda', 'expedia'}
-VALID_DOC_TYPES = {'passport', 'hkmo', 'taiwan'}
+VALID_DOC_TYPES = {'passport', 'hkmo', 'taiwan', 'idcard'}
 
 
 def _clean_booking_no(value):
@@ -28,8 +29,10 @@ def _private_folder():
 # ==================== 公开接口 ====================
 
 @api_bp.route('/guest-registrations/upload', methods=['POST'])
+@limiter.limit("30 per minute")
 def guest_registration_upload():
-    """上传护照/手持照片（私密存储，仅返回 key）"""
+    """上传护照/手持照片（私密存储，仅返回 key）。
+    表单带 ocr=<证件类型> 时顺带用腾讯云 OCR 识别证件信息，结果放在 ocr 字段（识别失败为 null）。"""
     if 'file' not in request.files:
         return error_response('No file selected')
     file = request.files['file']
@@ -42,8 +45,13 @@ def guest_registration_upload():
         return error_response('Unsupported file type. Please upload a JPG, PNG or HEIC photo')
 
     try:
+        ocr_type = (request.form.get('ocr') or '').strip().lower()
+        if ocr_type in VALID_DOC_TYPES and tencent_ocr.is_enabled():
+            key, image_bytes = upload_private_file(file, _private_folder(), return_bytes=True)
+            return success_response({'key': key, 'ocr_enabled': True,
+                                     'ocr': tencent_ocr.recognize(ocr_type, image_bytes)}, 'Uploaded')
         key = upload_private_file(file, _private_folder())
-        return success_response({'key': key}, 'Uploaded')
+        return success_response({'key': key, 'ocr_enabled': False, 'ocr': None}, 'Uploaded')
     except ValueError as e:
         if 'HEIC_NOT_SUPPORTED' in str(e):
             return error_response('This photo format (HEIC) could not be processed. Please change your camera format to "Most Compatible" in iPhone Settings > Camera > Formats, or take a screenshot of the photo and upload that instead')
@@ -64,28 +72,8 @@ def create_guest_registration():
         return error_response('Invalid booking platform')
 
     booking_no = _clean_booking_no(data.get('booking_no'))
-    surname = (data.get('surname') or '').strip()
-    given_name = (data.get('given_name') or '').strip()
-    middle_name = (data.get('middle_name') or '').strip() or None
     if not booking_no:
         return error_response('Booking number is required')
-    if not surname or not given_name:
-        return error_response('Name is required')
-    if len(booking_no) > 100 or len(surname) > 100 or len(given_name) > 100:
-        return error_response('Input too long')
-
-    dob_raw = (data.get('date_of_birth') or '').strip()
-    try:
-        dob = date.fromisoformat(dob_raw)
-    except (ValueError, TypeError):
-        return error_response('Invalid date of birth')
-    if dob > date.today() or dob.year < 1900:
-        return error_response('Invalid date of birth')
-
-    passport_image = (data.get('passport_image') or '').strip()
-    handheld_image = (data.get('handheld_image') or '').strip()
-    if not passport_image.startswith('private/') or not handheld_image.startswith('private/'):
-        return error_response('Please upload both passport photos')
 
     document_type = (data.get('document_type') or 'passport').strip().lower()
     if document_type not in VALID_DOC_TYPES:
@@ -97,6 +85,41 @@ def create_guest_registration():
         return error_response('Document number is required')
     if len(document_no) > 50:
         return error_response('Document number too long')
+
+    name_cn = re.sub(r'\s+', '', data.get('name_cn') or '') or None
+    if name_cn and len(name_cn) > 50:
+        return error_response('Input too long')
+
+    if document_type == 'idcard':
+        # 身份证：只填中文姓名，姓/名由中文姓名拆分；出生日期以身份证号为准
+        if not name_cn:
+            return error_response('请填写姓名')
+        dob_from_id = tencent_ocr.id_card_birth(document_no)
+        if not dob_from_id:
+            return error_response('身份证号码有误，请核对')
+        surname, given_name = tencent_ocr.split_chinese_name(name_cn)
+        middle_name = None
+        dob = date.fromisoformat(dob_from_id)
+    else:
+        surname = (data.get('surname') or '').strip()
+        given_name = (data.get('given_name') or '').strip()
+        middle_name = (data.get('middle_name') or '').strip() or None
+        if not surname or not given_name:
+            return error_response('Name is required')
+        dob_raw = (data.get('date_of_birth') or '').strip()
+        try:
+            dob = date.fromisoformat(dob_raw)
+        except (ValueError, TypeError):
+            return error_response('Invalid date of birth')
+        if dob > date.today() or dob.year < 1900:
+            return error_response('Invalid date of birth')
+    if len(booking_no) > 100 or len(surname) > 100 or len(given_name) > 100:
+        return error_response('Input too long')
+
+    passport_image = (data.get('passport_image') or '').strip()
+    handheld_image = (data.get('handheld_image') or '').strip()
+    if not passport_image.startswith('private/') or not handheld_image.startswith('private/'):
+        return error_response('Please upload both passport photos')
 
     def _parse_date(raw):
         try:
@@ -137,6 +160,7 @@ def create_guest_registration():
         surname=surname,
         given_name=given_name,
         middle_name=middle_name,
+        name_cn=name_cn,
         date_of_birth=dob,
         passport_image=passport_image,
         handheld_image=handheld_image,
@@ -169,6 +193,7 @@ def admin_list_guest_registrations():
             db.or_(
                 GuestRegistration.surname.ilike(like),
                 GuestRegistration.given_name.ilike(like),
+                GuestRegistration.name_cn.ilike(like),
                 GuestRegistration.booking_no.ilike(like),
                 GuestRegistration.document_no.ilike(like),
                 GuestRegistration.room_note.ilike(like),
@@ -249,6 +274,7 @@ def admin_grouped_guest_registrations():
             db.or_(
                 GuestRegistration.surname.ilike(like),
                 GuestRegistration.given_name.ilike(like),
+                GuestRegistration.name_cn.ilike(like),
                 GuestRegistration.booking_no.ilike(like),
                 GuestRegistration.document_no.ilike(like),
                 GuestRegistration.room_note.ilike(like),
@@ -519,7 +545,7 @@ def _do_export_guest_registrations(openpyxl, Font, PatternFill, Alignment, Borde
     thin = Side(border_style='thin', color='DDD0BC')
     border = Border(top=thin, left=thin, right=thin, bottom=thin)
 
-    headers = ['ID', '姓 (Surname)', '名 (Given Name)', '中间名', '出生日期', '证件类型', '证件号码', '预订平台', '预约单号', '房间备注', '同组人数', '入住日期', '入住时间', '离开日期', '申报状态', '登记时间']
+    headers = ['ID', '姓 (Surname)', '名 (Given Name)', '中间名', '中文姓名', '出生日期', '证件类型', '证件号码', '预订平台', '预约单号', '房间备注', '同组人数', '入住日期', '入住时间', '离开日期', '申报状态', '登记时间']
     for col, label in enumerate(headers, start=1):
         cell = ws.cell(row=1, column=col, value=label)
         cell.font = header_font
@@ -528,26 +554,27 @@ def _do_export_guest_registrations(openpyxl, Font, PatternFill, Alignment, Borde
         cell.border = border
 
     platform_labels = {'booking': 'Booking.com', 'trip': 'Trip.com', 'agoda': 'Agoda', 'expedia': 'Expedia'}
-    doc_labels = {'passport': '外国人护照', 'hkmo': '港澳通行证', 'taiwan': '台湾通行证'}
+    doc_labels = {'passport': '外国人护照', 'hkmo': '港澳通行证', 'taiwan': '台湾通行证', 'idcard': '居民身份证'}
     for i, r in enumerate(rows, start=2):
         ws.cell(row=i, column=1, value=r.id)
         ws.cell(row=i, column=2, value=r.surname)
         ws.cell(row=i, column=3, value=r.given_name)
         ws.cell(row=i, column=4, value=r.middle_name or '')
-        ws.cell(row=i, column=5, value=r.date_of_birth.isoformat() if r.date_of_birth else '')
-        ws.cell(row=i, column=6, value=doc_labels.get(r.document_type or 'passport', r.document_type))
-        ws.cell(row=i, column=7, value=r.document_no or '')
-        ws.cell(row=i, column=8, value=platform_labels.get(r.platform, r.platform))
-        ws.cell(row=i, column=9, value=r.booking_no)
-        ws.cell(row=i, column=10, value=r.room_note or '')
-        ws.cell(row=i, column=11, value=group_sizes.get(_group_key(r), 1))
-        ws.cell(row=i, column=12, value=r.checkin_date.isoformat() if r.checkin_date else '')
-        ws.cell(row=i, column=13, value=r.checkin_time or '')
-        ws.cell(row=i, column=14, value=r.checkout_date.isoformat() if r.checkout_date else '')
-        ws.cell(row=i, column=15, value={0: '待申报', 1: '已申报', 2: '已取消'}.get(r.status, str(r.status)))
-        ws.cell(row=i, column=16, value=r.created_at.strftime('%Y-%m-%d %H:%M') if r.created_at else '')
+        ws.cell(row=i, column=5, value=r.name_cn or '')
+        ws.cell(row=i, column=6, value=r.date_of_birth.isoformat() if r.date_of_birth else '')
+        ws.cell(row=i, column=7, value=doc_labels.get(r.document_type or 'passport', r.document_type))
+        ws.cell(row=i, column=8, value=r.document_no or '')
+        ws.cell(row=i, column=9, value=platform_labels.get(r.platform, r.platform))
+        ws.cell(row=i, column=10, value=r.booking_no)
+        ws.cell(row=i, column=11, value=r.room_note or '')
+        ws.cell(row=i, column=12, value=group_sizes.get(_group_key(r), 1))
+        ws.cell(row=i, column=13, value=r.checkin_date.isoformat() if r.checkin_date else '')
+        ws.cell(row=i, column=14, value=r.checkin_time or '')
+        ws.cell(row=i, column=15, value=r.checkout_date.isoformat() if r.checkout_date else '')
+        ws.cell(row=i, column=16, value={0: '待申报', 1: '已申报', 2: '已取消'}.get(r.status, str(r.status)))
+        ws.cell(row=i, column=17, value=r.created_at.strftime('%Y-%m-%d %H:%M') if r.created_at else '')
 
-    widths = [8, 16, 16, 14, 14, 14, 20, 14, 24, 16, 10, 13, 13, 13, 12, 20]
+    widths = [8, 16, 16, 14, 12, 14, 14, 20, 14, 24, 16, 10, 13, 13, 13, 12, 20]
     for i, w in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
 

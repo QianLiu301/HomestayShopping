@@ -173,12 +173,13 @@ def upload_file(file_storage, upload_folder):
     return url
 
 
-def upload_private_file(file_storage, private_folder):
+def upload_private_file(file_storage, private_folder, return_bytes=False):
     """
     上传私密文件（如护照照片），返回文件 key（非公开 URL）。
     - R2 模式：存储在 private/ 前缀下，key = private/<uuid>.<ext>
     - 本地模式：存储在 private_folder（不在静态服务目录下），key = private/<uuid>.<ext>
     访问必须通过管理端鉴权代理接口。
+    return_bytes=True 时返回 (key, 压缩后的图片 bytes)，供证件 OCR 复用，避免再从存储读回。
     """
     ext = file_storage.filename.rsplit('.', 1)[1].lower()
     compressed_buf, ext = _compress_image(file_storage, ext)
@@ -189,6 +190,8 @@ def upload_private_file(file_storage, private_folder):
 
     filename = f"{uuid.uuid4().hex}.{ext}"
     key = f"private/{filename}"
+    # 先取出字节：boto3 upload_fileobj 上传后可能会关闭缓冲区
+    image_bytes = compressed_buf.getvalue() if return_bytes else None
 
     r2 = _get_r2_client()
     bucket = os.getenv('R2_BUCKET_NAME', 'homestay')
@@ -208,6 +211,8 @@ def upload_private_file(file_storage, private_folder):
         with open(filepath, 'wb') as f:
             f.write(compressed_buf.read())
 
+    if return_bytes:
+        return key, image_bytes
     return key
 
 

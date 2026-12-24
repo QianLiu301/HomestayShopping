@@ -102,9 +102,11 @@ export const getGuides = (params) => api.get('/guides', { params })
 export const getGuide = (id) => api.get(`/guides/${id}`)
 
 // ==================== Guest Registration (住宿登记) ====================
-export const uploadGuestDoc = (file) => {
+// ocrType：传证件类型（passport/hkmo/taiwan/idcard）时，后端顺带识别证件信息，结果在 data.ocr
+export const uploadGuestDoc = (file, ocrType) => {
   const formData = new FormData()
   formData.append('file', file)
+  if (ocrType) formData.append('ocr', ocrType)
   // 手机原图较大（5-10MB），移动网络上传+服务端压缩耗时长，超时放宽到 60 秒
   return api.post('/guest-registrations/upload', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
