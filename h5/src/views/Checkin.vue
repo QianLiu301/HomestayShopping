@@ -47,9 +47,14 @@
       <div class="success-icon">✅</div>
       <h2 class="success-title">{{ L.successTitle }}</h2>
       <p class="success-desc">{{ L.successDesc }}</p>
-      <a v-if="guideUrl" :href="guideUrl" target="_blank" rel="noopener" class="guide-main-btn">
-        <span class="guide-main-title">📖 {{ L.guideBtn }}</span>
-        <span class="guide-main-sub">{{ homestay.name || L.guideSub }}</span>
+      <a v-if="guideUrl" :href="guideUrl" target="_blank" rel="noopener" class="stay-card stay-card--done">
+        <span class="stay-card-tag">{{ L.guideTagDone }}</span>
+        <span class="stay-card-name">🏡 {{ homestay.name || L.guideTitle }}</span>
+        <span class="stay-card-ready">{{ L.guideReady }}</span>
+        <span class="stay-card-chips">
+          <span v-for="c in L.guideChips" :key="c" class="stay-card-chip">{{ c }}</span>
+        </span>
+        <span class="stay-card-btn">{{ L.guideBtn }} <span class="stay-card-arrow">→</span></span>
       </a>
       <div class="register-again-box">
         <p class="register-again-tip">⚠️ {{ L.registerAllTip }}</p>
@@ -79,13 +84,14 @@
 
     <!-- 登记表单 -->
     <div v-else class="form-body">
-      <a v-if="guideUrl" :href="guideUrl" target="_blank" rel="noopener" class="guide-card">
-        <span class="guide-card-icon">🏠</span>
-        <span class="guide-card-text">
-          <span class="guide-card-title">{{ L.guideTitle }}<template v-if="homestay.name"> · {{ homestay.name }}</template></span>
-          <span class="guide-card-sub">{{ L.guideSub }}</span>
+      <a v-if="guideUrl" :href="guideUrl" target="_blank" rel="noopener" class="stay-card">
+        <span class="stay-card-tag">{{ L.guideTag }}</span>
+        <span class="stay-card-name">🏡 {{ homestay.name || L.guideTitle }}</span>
+        <span class="stay-card-ready">{{ L.guideReady }}</span>
+        <span class="stay-card-chips">
+          <span v-for="c in L.guideChips" :key="c" class="stay-card-chip">{{ c }}</span>
         </span>
-        <span class="guide-card-arrow">›</span>
+        <span class="stay-card-btn">{{ L.guideBtn }} <span class="stay-card-arrow">→</span></span>
       </a>
       <div class="card">
         <div class="card-title">{{ L.platformLabel }} <span class="required">*</span></div>
@@ -407,6 +413,10 @@ const DICT = {
     guideTitle: "Your Check-in Guide",
     guideSub: "Address, directions, Wi-Fi and house tips",
     guideBtn: "View Your Check-in Guide",
+    guideTag: "Your booked stay",
+    guideTagDone: "Registered · Next step",
+    guideReady: "Your check-in guide is ready",
+    guideChips: ["📍 Directions", "🔑 How to get in", "📶 Wi-Fi", "🎬 Video guide"],
   },
   zh: {
     title: '住宿登记',
@@ -496,6 +506,10 @@ const DICT = {
     guideTitle: "您的入住指南",
     guideSub: "地址、路线、WiFi 和入住须知",
     guideBtn: "查看入住指南",
+    guideTag: "您预订的房源",
+    guideTagDone: "登记完成 · 下一步",
+    guideReady: "专属入住指南已为您准备好",
+    guideChips: ["📍 地址导航", "🔑 入住方式", "📶 WiFi", "🎬 视频指引"],
   },
   ja: {
     title: '宿泊登録',
@@ -585,6 +599,10 @@ const DICT = {
     guideTitle: "チェックインガイド",
     guideSub: "住所・アクセス・Wi-Fi・ご利用案内",
     guideBtn: "チェックインガイドを見る",
+    guideTag: "ご予約の宿泊先",
+    guideTagDone: "登録完了 · 次のステップ",
+    guideReady: "チェックインガイドをご用意しました",
+    guideChips: ["📍 アクセス", "🔑 入室方法", "📶 Wi-Fi", "🎬 動画ガイド"],
   },
   ko: {
     title: '숙박 등록',
@@ -674,6 +692,10 @@ const DICT = {
     guideTitle: "체크인 안내",
     guideSub: "주소, 오시는 길, Wi-Fi, 이용 안내",
     guideBtn: "체크인 안내 보기",
+    guideTag: "예약하신 숙소",
+    guideTagDone: "등록 완료 · 다음 단계",
+    guideReady: "체크인 안내가 준비되었습니다",
+    guideChips: ["📍 길찾기", "🔑 입실 방법", "📶 Wi-Fi", "🎬 영상 안내"],
   },
   ru: {
     title: 'Регистрация проживания',
@@ -763,6 +785,10 @@ const DICT = {
     guideTitle: "Ваш гид по заселению",
     guideSub: "Адрес, как добраться, Wi-Fi и правила",
     guideBtn: "Открыть гид по заселению",
+    guideTag: "Ваше забронированное жильё",
+    guideTagDone: "Регистрация завершена · Далее",
+    guideReady: "Ваш гид по заселению готов",
+    guideChips: ["📍 Как добраться", "🔑 Как войти", "📶 Wi-Fi", "🎬 Видео"],
   },
   es: {
     title: 'Registro de alojamiento',
@@ -852,6 +878,10 @@ const DICT = {
     guideTitle: "Su guía de llegada",
     guideSub: "Dirección, cómo llegar, Wi-Fi y normas",
     guideBtn: "Ver guía de llegada",
+    guideTag: "Tu alojamiento reservado",
+    guideTagDone: "Registro completado · Siguiente paso",
+    guideReady: "Tu guía de llegada está lista",
+    guideChips: ["📍 Cómo llegar", "🔑 Cómo entrar", "📶 Wi-Fi", "🎬 Vídeo guía"],
   },
 }
 
@@ -872,7 +902,13 @@ const homestay = (() => {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return { id: '', name: '' }
   return { id, name: (q.get('n') || '').trim().slice(0, 100) }
 })()
-const guideUrl = homestay.id ? `/stay/${encodeURIComponent(homestay.id)}` : ''
+// 指南链接带上客人在登记页选的语言（指南支持的才带）
+const GUIDE_LANGS = ['zh', 'en', 'ko', 'ru']
+const guideUrl = computed(() => {
+  if (!homestay.id) return ''
+  const q = GUIDE_LANGS.includes(lang.value) ? `?lang=${lang.value}` : ''
+  return `/stay/${encodeURIComponent(homestay.id)}${q}`
+})
 
 // 从其它页面返回时恢复"登记成功"状态（跳转是整页导航，组件状态会丢失）
 const CHECKIN_DONE_KEY = 'checkin_done'
@@ -1433,40 +1469,74 @@ async function onSubmit() {
   color: #8a5a23;
 }
 
-.guide-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  margin-bottom: 14px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #fdf3e3, #f8e7cc);
-  border: 1px solid #ecd3a8;
-  color: #4a3728;
-  text-decoration: none;
-}
-.guide-card-icon { font-size: 26px; }
-.guide-card-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.guide-card-title { font-size: 15px; font-weight: 700; color: #8a5a23; }
-.guide-card-sub { font-size: 12px; color: #7a6a58; }
-.guide-card-arrow { font-size: 24px; color: #ae7b43; }
-
-.guide-main-btn {
+/* 入住指南卡片：表单顶部和登记成功页都用这一张，突出"这是您订的那套房" */
+.stay-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 18px auto 6px;
-  max-width: 420px;
-  padding: 16px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #c69a62, #ae7b43);
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px 18px 16px;
+  margin: 0 0 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #c69a62 0%, #ae7b43 60%, #94632f 100%);
   color: #fff;
   text-decoration: none;
-  text-align: center;
-  box-shadow: 0 6px 16px rgba(174, 123, 67, 0.3);
+  box-shadow: 0 10px 24px rgba(148, 99, 47, 0.32);
+  overflow: hidden;
 }
-.guide-main-title { font-size: 17px; font-weight: 700; }
-.guide-main-sub { font-size: 13px; opacity: 0.9; }
+/* 缓慢划过的一道光，吸引点击 */
+.stay-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-20deg);
+  animation: stay-shine 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes stay-shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+.stay-card--done { margin: 20px auto 8px; max-width: 440px; text-align: left; }
+.stay-card-tag {
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: #7a4f1f;
+  background: #fff3dc;
+  border-radius: 999px;
+}
+.stay-card-name { font-size: 22px; font-weight: 800; line-height: 1.25; word-break: break-word; }
+.stay-card-ready { font-size: 14px; opacity: 0.95; }
+.stay-card-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.stay-card-chip {
+  padding: 3px 9px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.stay-card-btn {
+  align-self: stretch;
+  margin-top: 6px;
+  padding: 12px 16px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  color: #8a5a23;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+}
+.stay-card-arrow { display: inline-block; animation: stay-nudge 1.4s ease-in-out infinite; }
+@keyframes stay-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .stay-card::after, .stay-card-arrow { animation: none; }
+}
 
 .doc-grid {
   display: grid;
