@@ -243,6 +243,7 @@ def _auto_migrate(app):
         ('guest_registrations', 'name_cn', 'VARCHAR(50)'),
         ('guest_registrations', 'homestay_id', 'VARCHAR(64)'),
         ('guest_registrations', 'homestay_name', 'VARCHAR(100)'),
+        ('stay_links', 'slug', 'VARCHAR(40)'),
 
         # 许愿池
         ('wishes', 'contact_name', 'VARCHAR(50)'),
@@ -324,6 +325,15 @@ def _auto_migrate(app):
                 app.logger.info(f'Auto-migrate: added {table}.{column}')
             except Exception:
                 db.session.rollback()
+
+        # 入住指南短链接的拼音不能重复（PG 和 SQLite 都支持 IF NOT EXISTS）
+        try:
+            db.session.execute(db.text(
+                'CREATE UNIQUE INDEX IF NOT EXISTS uq_stay_links_slug ON stay_links (slug)'
+            ))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
 
         # 升级已存在列的类型（仅PG）：把过短的VARCHAR升为TEXT
         # 历史上某些字段被定义成 VARCHAR(500)，多语言长文本会触发

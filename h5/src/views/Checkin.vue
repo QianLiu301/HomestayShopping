@@ -908,12 +908,12 @@ const homestay = reactive((() => {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return { id: '', name: '', code: '' }
   return { id, name: (q.get('n') || '').trim().slice(0, 100), code: '' }
 })())
-// 短链接 /c/<短码>：向后台换成房源 ID 和房名（旧的 ?h=&n= 链接照常可用）
-const shortCode = (window.location.pathname.match(/^\/c\/([A-Za-z0-9]{4,8})\/?$/) || [])[1] || ''
+// 短链接 /c/hongqiang（房名拼音）或第一版的 /c/K7M3P：向后台换成房源 ID 和房名（旧的 ?h=&n= 链接照常可用）
+const shortCode = (window.location.pathname.match(/^\/c\/([A-Za-z0-9-]{2,40})\/?$/) || [])[1] || ''
 if (shortCode) {
   getStayLink(shortCode).then(res => {
     const d = res?.data
-    if (d?.homestay_id) Object.assign(homestay, { id: d.homestay_id, name: d.homestay_name || '', code: shortCode.toUpperCase() })
+    if (d?.homestay_id) Object.assign(homestay, { id: d.homestay_id, name: d.homestay_name || '', code: d.slug || d.code || shortCode })
   }).catch(() => {})
 }
 // 指南链接带上客人在登记页选的语言（指南支持的才带）

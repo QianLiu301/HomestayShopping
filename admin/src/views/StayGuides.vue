@@ -23,8 +23,11 @@
             <div v-if="row.nameEn" class="muted">{{ row.nameEn }}</div>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('stayGuide.shortCode')" width="90">
-          <template #default="{ row }"><span class="code">{{ codes[row._id] || '-' }}</span></template>
+        <el-table-column :label="$t('stayGuide.shortCode')" width="130">
+          <template #default="{ row }">
+            <span v-if="codes[row._id]" class="code" :title="$t('stayGuide.editSlug')" @click="editSlug(row)">{{ codes[row._id] }} ✎</span>
+            <span v-else class="muted">-</span>
+          </template>
         </el-table-column>
         <el-table-column prop="address" :label="$t('stayGuide.address')" min-width="260" show-overflow-tooltip />
         <el-table-column :label="$t('stayGuide.updated')" width="150">
@@ -46,9 +49,10 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { getHomestays } from '../utils/homestayGuide'
-import { getStayLinkCodes } from '../api'
+import { getStayLinkCodes, updateStayLinkSlug } from '../api'
 
 // 顾客站点地址（登记链接 / 入住指南链接都指向这里）
 const SITE = (import.meta.env.VITE_SITE_URL || 'https://shanghai-tour-guide.com').replace(/\/$/, '')
@@ -65,14 +69,34 @@ const filtered = computed(() => {
     .some(v => typeof v === 'string' && v.toLowerCase().includes(k)))
 })
 
-// 每套房一个短码，链接短又好看：/c/K7M3P（登记）、/g/K7M3P（指南）
+// 每套房用房名拼音做链接：/c/hongqiang（登记）、/g/hongqiang（指南），重复的自动加 2
 // 短码还没取到时退回旧的长链接，旧链接一直可用
 const codes = ref({})
 const guideUrl = row => (codes.value[row._id] ? `${SITE}/g/${codes.value[row._id]}` : `${SITE}/stay/${encodeURIComponent(row._id)}`)
 const checkinUrl = row => (codes.value[row._id] ? `${SITE}/c/${codes.value[row._id]}` : `${SITE}/checkin?h=${encodeURIComponent(row._id)}&n=${encodeURIComponent(row.name || '')}`)
 
-const CODES_KEY = 'stay_link_codes_v1'
+const CODES_KEY = 'stay_link_codes_v2'
 try { codes.value = JSON.parse(localStorage.getItem(CODES_KEY) || '{}') || {} } catch {}
+const { t } = useI18n()
+async function editSlug(row) {
+  let value
+  try {
+    ({ value } = await ElMessageBox.prompt(t('stayGuide.editSlugTip'), `${t('stayGuide.editSlug')} · ${row.name || ''}`, {
+      inputValue: codes.value[row._id],
+      inputPattern: /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/,
+      inputErrorMessage: t('stayGuide.slugInvalid'),
+      confirmButtonText: t('stayGuide.save'),
+      cancelButtonText: t('stayGuide.cancel'),
+    }))
+  } catch { return }
+  const slug = value.trim()
+  if (!slug || slug === codes.value[row._id]) return
+  const res = await updateStayLinkSlug(row._id, slug).catch(() => null)
+  if (!res?.data?.slug) return
+  codes.value = { ...codes.value, [row._id]: res.data.slug }
+  try { localStorage.setItem(CODES_KEY, JSON.stringify(codes.value)) } catch {}
+  ElMessage.success(t('stayGuide.slugSaved'))
+}
 async function loadCodes(rows) {
   const res = await getStayLinkCodes(rows.map(r => ({ id: r._id, name: r.name || '' })))
   codes.value = { ...codes.value, ...(res?.data || {}) }
@@ -122,7 +146,7 @@ onMounted(load)
 </script>
 
 <style scoped>
-.code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; letter-spacing: 1px; }
+.code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; cursor: pointer; color: #8a5a23; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .head-actions { display: flex; gap: 8px; }
 .title { font-size: 16px; font-weight: 600; }

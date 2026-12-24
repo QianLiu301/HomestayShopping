@@ -95,7 +95,7 @@ const routes = [
     component: () => import('../views/Checkin.vue')
   },
   {
-    // 短链接：后台"入住指南"页复制的登记链接 /c/<短码>、指南链接 /g/<短码>
+    // 短链接：后台"入住指南"页复制的登记链接 /c/hongqiang、指南链接 /g/hongqiang（房名拼音）
     path: '/c/:code',
     name: 'CheckinShort',
     component: () => import('../views/Checkin.vue')

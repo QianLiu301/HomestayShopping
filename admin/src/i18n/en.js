@@ -708,7 +708,13 @@ export default {
 
   // Guest Registrations
   stayGuide: {
-    shortCode: 'Short code',
+    shortCode: 'Link name',
+    editSlug: 'Edit link name',
+    editSlugTip: 'Lowercase letters, digits and - only. Links already sent with the old name will stop working.',
+    slugSaved: 'Saved',
+    slugInvalid: 'Lowercase letters, digits and -, 2–40 characters',
+    save: 'Save',
+    cancel: 'Cancel',
     title: 'Check-in Guides',
     subtitle: '{n} properties (synced from the WeChat mini program)',
     search: 'Search name, address, tag',

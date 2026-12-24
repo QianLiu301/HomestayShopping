@@ -28,6 +28,9 @@ openpyxl==3.1.2
 # 对象存储 (Cloudflare R2 / S3兼容)
 boto3==1.35.0
 
+# 汉字转拼音（入住指南短链接 /c/hongqiang）
+pypinyin==0.56.0
+
 # HTTP 请求
 requests>=2.28.0
 

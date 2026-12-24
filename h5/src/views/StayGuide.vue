@@ -278,8 +278,8 @@ import { getStayLink } from '../api'
 import { GUEST_LANGUAGES, PACKS, pickGuestLanguage, saveGuestLanguage, localizeHomestay } from '../utils/guestI18n'
 
 const route = useRoute()
-// /stay/<房源ID> 或短链接 /g/<短码>
-const code = String(route.params.code || '').toUpperCase()
+// /stay/<房源ID> 或短链接 /g/hongqiang（房名拼音，第一版的随机短码也可以）
+const code = ref(String(route.params.code || ''))
 const id = ref(String(route.params.id || ''))
 
 const lang = ref(pickGuestLanguage(String(route.query.lang || '')))
@@ -355,7 +355,7 @@ const num = computed(() => {
 const CHECKIN_LANGS = ['zh', 'en', 'ko', 'ru']
 const checkinLink = computed(() => {
   const l = CHECKIN_LANGS.includes(lang.value) ? lang.value : undefined
-  if (code) return { path: `/c/${code}`, query: { lang: l } }
+  if (code.value) return { path: `/c/${code.value}`, query: { lang: l } }
   return { path: '/checkin', query: { h: id.value, n: h.value?.name || undefined, lang: l } }
 })
 
@@ -395,7 +395,7 @@ async function copy(value) {
 
 // 分享：手机浏览器用系统分享，不支持时复制链接
 async function share() {
-  const url = `${location.origin}${code ? `/g/${code}` : `/stay/${encodeURIComponent(id.value)}`}?lang=${lang.value}`
+  const url = `${location.origin}${code.value ? `/g/${code.value}` : `/stay/${encodeURIComponent(id.value)}`}?lang=${lang.value}`
   const title = `${text.value.name} - ${T.value.checkinGuide}`
   if (navigator.share) {
     try { await navigator.share({ title, url }); return } catch (e) { if (e?.name === 'AbortError') return }
@@ -431,9 +431,11 @@ function onMapSelect(action) {
 
 onMounted(async () => {
   try {
-    if (code) {
-      const res = await getStayLink(code).catch(() => null)
+    if (code.value) {
+      const res = await getStayLink(code.value).catch(() => null)
       id.value = res?.data?.homestay_id || ''
+      // 统一用拼音生成登记 / 分享链接
+      code.value = res?.data?.slug || res?.data?.code || code.value
     }
     h.value = id.value ? await getHomestay(id.value) : null
     if (h.value) document.title = `${localizeHomestay(h.value, lang.value).name} - ${T.value.checkinGuide}`

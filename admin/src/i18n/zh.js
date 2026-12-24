@@ -705,7 +705,13 @@ export default {
 
   // Guest Registrations (住宿登记)
   stayGuide: {
-    shortCode: '短码',
+    shortCode: '链接名',
+    editSlug: '修改链接名',
+    editSlugTip: '只能用小写字母、数字和 -。改了以后，用旧链接名发出去的链接会打不开。',
+    slugSaved: '已修改',
+    slugInvalid: '只能用小写字母、数字和 -，2–40 位',
+    save: '保存',
+    cancel: '取消',
     title: '入住指南',
     subtitle: '共 {n} 套房源（数据来自微信小程序，小程序里修改后这里自动更新）',
     search: '搜索房源名称、地址、标签',

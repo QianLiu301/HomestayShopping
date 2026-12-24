@@ -1345,13 +1345,14 @@ class GuestRegistration(db.Model):
 
 
 class StayLink(db.Model):
-    """入住登记 / 入住指南的短链接：每套房（小程序云开发里的房源 ID）一个短码，如 /c/K7M3P"""
+    """入住登记 / 入住指南的短链接：每套房（小程序云开发里的房源 ID）一个房名拼音，如 /c/hongqiang"""
     __tablename__ = 'stay_links'
 
-    code = db.Column(db.String(8), primary_key=True)
+    code = db.Column(db.String(8), primary_key=True)  # 随机短码（第一版用的，旧链接继续可用）
+    slug = db.Column(db.String(40), unique=True, index=True)  # 房名拼音，如 hongqiang（现在复制出去的链接用这个）
     homestay_id = db.Column(db.String(64), unique=True, nullable=False, index=True)
     homestay_name = db.Column(db.String(100), default='')
     created_at = db.Column(db.DateTime, default=china_now)
 
     def to_dict(self):
-        return {'code': self.code, 'homestay_id': self.homestay_id, 'homestay_name': self.homestay_name or ''}
+        return {'code': self.code, 'slug': self.slug or '', 'homestay_id': self.homestay_id, 'homestay_name': self.homestay_name or ''}
