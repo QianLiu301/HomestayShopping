@@ -881,6 +881,11 @@ const wasDone = sessionStorage.getItem(CHECKIN_DONE_KEY) === '1'
 if (wasDone && sessionStorage.getItem(CHECKIN_LANG_KEY)) {
   lang.value = sessionStorage.getItem(CHECKIN_LANG_KEY)
 }
+// 从入住指南点"立即登记"进来时带 ?lang=，直接用客人在指南里选的语言
+else {
+  const urlLang = new URLSearchParams(window.location.search).get('lang')
+  if (langs.some(l => l.value === urlLang)) lang.value = urlLang
+}
 
 const showNotice = ref(!wasDone)
 const agreed = ref(wasDone)
