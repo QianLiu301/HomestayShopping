@@ -705,6 +705,15 @@ export default {
 
   // Guest Registrations (住宿登记)
   stayGuide: {
+    listPage: '房源列表页',
+    listPwSet: '已设置密码',
+    listPwUnset: '未设置密码',
+    setListPw: '设置列表页密码',
+    listPwTip: '员工、保洁打开 shanghai-tour-guide.com/g，输入这个密码就能看到全部房源（30 天内不用重输）。修改密码后，所有人都要重新输入。',
+    listPwInvalid: '密码需要 4–64 位',
+    listPwSaved: '密码已保存',
+    copyListLink: '复制列表页链接',
+    listLinkCopied: '列表页链接已复制',
     shortCode: '链接名',
     editSlug: '修改链接名',
     editSlugTip: '只能用小写字母、数字和 -。改了以后，用旧链接名发出去的链接会打不开。',

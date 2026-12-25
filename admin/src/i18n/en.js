@@ -708,6 +708,15 @@ export default {
 
   // Guest Registrations
   stayGuide: {
+    listPage: 'Property list page',
+    listPwSet: 'Password set',
+    listPwUnset: 'No password yet',
+    setListPw: 'Set list password',
+    listPwTip: 'Staff open shanghai-tour-guide.com/g and enter this password to see every property (remembered for 30 days). After a change, everyone has to enter the new one.',
+    listPwInvalid: 'Password must be 4–64 characters',
+    listPwSaved: 'Password saved',
+    copyListLink: 'Copy list link',
+    listLinkCopied: 'List link copied',
     shortCode: 'Link name',
     editSlug: 'Edit link name',
     editSlugTip: 'Lowercase letters, digits and - only. Links already sent with the old name will stop working.',

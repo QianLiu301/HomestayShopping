@@ -101,6 +101,12 @@ const routes = [
     component: () => import('../views/Checkin.vue')
   },
   {
+    // 带密码的房源列表页（员工、保洁用），密码在后台"入住指南"页设置
+    path: '/g',
+    name: 'StayList',
+    component: () => import('../views/StayList.vue')
+  },
+  {
     path: '/g/:code',
     name: 'StayGuideShort',
     component: () => import('../views/StayGuide.vue')

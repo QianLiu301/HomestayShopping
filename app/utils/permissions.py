@@ -199,6 +199,8 @@ ROUTE_PERMISSIONS = [
     ('/api/admin/guest-doc',           CAN_MANAGE_GUEST_REG, CAN_MANAGE_GUEST_REG),
     # 入住指南短链接（后台"入住指南"页）
     ('/api/admin/stay-links',          CAN_MANAGE_GUEST_REG, CAN_MANAGE_GUEST_REG),
+    # 房源列表页密码：只有老板 / 管理员能改，其他能看入住指南的角色可以看是否已设置
+    ('/api/admin/stay-list-password',  CAN_EDIT_CONTENT, CAN_MANAGE_GUEST_REG),
 ]
 
 

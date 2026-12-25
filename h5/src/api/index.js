@@ -119,3 +119,7 @@ export default api
 
 // 入住登记 / 入住指南短链接：短码换成房源 ID 和房名
 export const getStayLink = (code) => api.get(`/stay-links/${encodeURIComponent(code)}`)
+
+// 带密码的房源列表页 /g
+export const stayListLogin = (password) => api.post('/stay-list/login', { password })
+export const getStayListLinks = (token) => api.get('/stay-list/links', { headers: { Authorization: `Bearer ${token}` } })

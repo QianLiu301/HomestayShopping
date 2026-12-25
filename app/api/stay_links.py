@@ -9,12 +9,15 @@
 """
 import re
 import secrets
-from flask import request
+import hashlib
+from datetime import datetime, timedelta
+import jwt
+from flask import request, current_app
 from pypinyin import lazy_pinyin
 from sqlalchemy.exc import IntegrityError
 from app.api import api_bp
-from app.models import StayLink
-from app import db, limiter
+from app.models import StayLink, Setting
+from app import db, limiter, bcrypt
 from app.utils import success_response, error_response, admin_required
 
 # 随机短码：去掉容易看错的 0/O、1/I/L
@@ -178,3 +181,82 @@ def get_stay_link(code):
     if not link:
         return error_response('链接无效', 404)
     return success_response(link.to_dict())
+
+
+# ---------------------------------------------------------------------------
+# 带密码的房源列表页 shanghai-tour-guide.com/g（给员工、保洁用）
+# 密码在后台"入住指南"页设置，只存 bcrypt 哈希；输对后发一个 30 天的令牌。
+# 令牌用单独的密钥签名，不能拿去当后台登录令牌用；改密码后旧令牌全部失效。
+# ---------------------------------------------------------------------------
+LIST_PW_KEY = 'stay_list_password_hash'
+LIST_TOKEN_DAYS = 30
+
+
+def _list_secret():
+    return current_app.config['JWT_SECRET_KEY'] + ':stay-list'
+
+
+def _pw_version(pw_hash):
+    return hashlib.sha256(pw_hash.encode()).hexdigest()[:16]
+
+
+def _list_token_ok(token):
+    pw_hash = Setting.get_value(LIST_PW_KEY)
+    if not token or not pw_hash:
+        return False
+    try:
+        payload = jwt.decode(token, _list_secret(), algorithms=['HS256'])
+    except jwt.InvalidTokenError:
+        return False
+    return payload.get('typ') == 'stay_list' and payload.get('v') == _pw_version(pw_hash)
+
+
+@api_bp.route('/admin/stay-list-password', methods=['GET'])
+@admin_required
+def admin_get_stay_list_password():
+    return success_response({'is_set': bool(Setting.get_value(LIST_PW_KEY))})
+
+
+@api_bp.route('/admin/stay-list-password', methods=['PUT'])
+@admin_required
+def admin_set_stay_list_password():
+    password = (request.get_json(silent=True) or {}).get('password') or ''
+    if not isinstance(password, str) or not (4 <= len(password) <= 64):
+        return error_response('密码需要 4–64 位')
+    pw_hash = bcrypt.generate_password_hash(password).decode('utf-8')
+    row = Setting.query.filter_by(key=LIST_PW_KEY).first()
+    if row:
+        row.value = pw_hash
+    else:
+        db.session.add(Setting(key=LIST_PW_KEY, value=pw_hash, description='房源列表页 /g 的访问密码（bcrypt）'))
+    db.session.commit()
+    return success_response({'is_set': True})
+
+
+@api_bp.route('/stay-list/login', methods=['POST'])
+@limiter.limit("10 per minute")
+def stay_list_login():
+    password = (request.get_json(silent=True) or {}).get('password') or ''
+    pw_hash = Setting.get_value(LIST_PW_KEY)
+    if not pw_hash:
+        return error_response('列表页还没有设置密码', 403)
+    if not isinstance(password, str) or not bcrypt.check_password_hash(pw_hash, password):
+        return error_response('密码错误', 401)
+    token = jwt.encode({
+        'typ': 'stay_list',
+        'v': _pw_version(pw_hash),
+        'exp': datetime.utcnow() + timedelta(days=LIST_TOKEN_DAYS),
+    }, _list_secret(), algorithm='HS256')
+    return success_response({'token': token, 'days': LIST_TOKEN_DAYS})
+
+
+@api_bp.route('/stay-list/links', methods=['GET'])
+@limiter.limit("30 per minute")
+def stay_list_links():
+    """列表页用：所有房源的链接名 {房源ID: 拼音}。需要先输密码"""
+    auth = request.headers.get('Authorization', '')
+    token = auth[7:] if auth.startswith('Bearer ') else ''
+    if not _list_token_ok(token):
+        return error_response('请重新输入密码', 401)
+    rows = StayLink.query.with_entities(StayLink.homestay_id, StayLink.slug, StayLink.code).all()
+    return success_response({hid: (slug or code) for hid, slug, code in rows})
