@@ -10,7 +10,7 @@
 import re
 import secrets
 import hashlib
-from datetime import datetime, timedelta
+from datetime import datetime
 import jwt
 from flask import request, current_app
 from pypinyin import lazy_pinyin
@@ -185,11 +185,10 @@ def get_stay_link(code):
 
 # ---------------------------------------------------------------------------
 # 带密码的房源列表页 shanghai-tour-guide.com/g（给员工、保洁用）
-# 密码在后台"入住指南"页设置，只存 bcrypt 哈希；输对后发一个 30 天的令牌。
+# 密码在后台"入住指南"页设置，只存 bcrypt 哈希，一直有效直到在后台修改；输对后发一个不过期的令牌，手机上输一次就行。
 # 令牌用单独的密钥签名，不能拿去当后台登录令牌用；改密码后旧令牌全部失效。
 # ---------------------------------------------------------------------------
 LIST_PW_KEY = 'stay_list_password_hash'
-LIST_TOKEN_DAYS = 30
 
 
 def _list_secret():
@@ -242,12 +241,13 @@ def stay_list_login():
         return error_response('列表页还没有设置密码', 403)
     if not isinstance(password, str) or not bcrypt.check_password_hash(pw_hash, password):
         return error_response('密码错误', 401)
+    # 不设过期时间：改密码会让 v 变化，旧令牌就全部失效
     token = jwt.encode({
         'typ': 'stay_list',
         'v': _pw_version(pw_hash),
-        'exp': datetime.utcnow() + timedelta(days=LIST_TOKEN_DAYS),
+        'iat': datetime.utcnow(),
     }, _list_secret(), algorithm='HS256')
-    return success_response({'token': token, 'days': LIST_TOKEN_DAYS})
+    return success_response({'token': token})
 
 
 @api_bp.route('/stay-list/links', methods=['GET'])

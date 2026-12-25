@@ -709,7 +709,7 @@ export default {
     listPwSet: '已设置密码',
     listPwUnset: '未设置密码',
     setListPw: '设置列表页密码',
-    listPwTip: '员工、保洁打开 shanghai-tour-guide.com/g，输入这个密码就能看到全部房源（30 天内不用重输）。修改密码后，所有人都要重新输入。',
+    listPwTip: '员工、保洁打开 shanghai-tour-guide.com/g，输入这个密码就能看到全部房源。密码一直有效，每部手机只需输入一次；修改密码后，所有人都要重新输入。',
     listPwInvalid: '密码需要 4–64 位',
     listPwSaved: '密码已保存',
     copyListLink: '复制列表页链接',

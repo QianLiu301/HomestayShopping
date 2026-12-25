@@ -712,7 +712,7 @@ export default {
     listPwSet: 'Password set',
     listPwUnset: 'No password yet',
     setListPw: 'Set list password',
-    listPwTip: 'Staff open shanghai-tour-guide.com/g and enter this password to see every property (remembered for 30 days). After a change, everyone has to enter the new one.',
+    listPwTip: 'Staff open shanghai-tour-guide.com/g and enter this password to see every property. It stays valid and each phone only needs it once; after a change, everyone has to enter the new one.',
     listPwInvalid: 'Password must be 4–64 characters',
     listPwSaved: 'Password saved',
     copyListLink: 'Copy list link',

@@ -14,11 +14,9 @@
         </div>
       </template>
 
-      <div class="list-page-bar">
-        <span>{{ $t('stayGuide.listPage') }}：<a :href="LIST_URL" target="_blank" rel="noopener">{{ LIST_URL.replace(/^https?:\/\//, '') }}</a></span>
-        <el-tag v-if="listPwSet !== null" size="small" :type="listPwSet ? 'success' : 'warning'">{{ listPwSet ? $t('stayGuide.listPwSet') : $t('stayGuide.listPwUnset') }}</el-tag>
-        <el-button size="small" @click="changeListPw">{{ $t('stayGuide.setListPw') }}</el-button>
-        <el-button size="small" link type="primary" @click="copy(LIST_URL, $t('stayGuide.listLinkCopied'))">{{ $t('stayGuide.copyListLink') }}</el-button>
+      <!-- 列表页密码不在这里显示和修改；需要改时由后台接口 PUT /api/admin/stay-list-password 设置 -->
+      <div class="list-page-link">
+        <a :href="LIST_URL" target="_blank" rel="noopener">{{ $t('stayGuide.listPage') }} →</a>
       </div>
 
       <el-alert v-if="error" type="error" :closable="false" show-icon :title="$t('stayGuide.loadFailed')" :description="error" style="margin-bottom: 12px" />
@@ -59,7 +57,7 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { getHomestays } from '../utils/homestayGuide'
-import { getStayLinkCodes, updateStayLinkSlug, getStayListPassword, setStayListPassword } from '../api'
+import { getStayLinkCodes, updateStayLinkSlug } from '../api'
 
 // 顾客站点地址（登记链接 / 入住指南链接都指向这里）
 const SITE = (import.meta.env.VITE_SITE_URL || 'https://shanghai-tour-guide.com').replace(/\/$/, '')
@@ -88,24 +86,6 @@ const { t } = useI18n()
 
 // 带密码的房源列表页（员工、保洁用）
 const LIST_URL = `${SITE}/g`
-const listPwSet = ref(null)
-getStayListPassword().then(res => { listPwSet.value = Boolean(res?.data?.is_set) }).catch(() => {})
-async function changeListPw() {
-  let value
-  try {
-    ({ value } = await ElMessageBox.prompt(t('stayGuide.listPwTip'), t('stayGuide.setListPw'), {
-      inputType: 'password',
-      inputPattern: /^.{4,64}$/,
-      inputErrorMessage: t('stayGuide.listPwInvalid'),
-      confirmButtonText: t('stayGuide.save'),
-      cancelButtonText: t('stayGuide.cancel'),
-    }))
-  } catch { return }
-  const res = await setStayListPassword(value).catch(() => null)
-  if (!res?.data?.is_set) return
-  listPwSet.value = true
-  ElMessage.success(t('stayGuide.listPwSaved'))
-}
 async function editSlug(row) {
   let value
   try {
@@ -174,7 +154,9 @@ onMounted(load)
 </script>
 
 <style scoped>
-.list-page-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding: 8px 12px; background: #faf6f0; border-radius: 8px; font-size: 13px; }
+.list-page-link { margin: -4px 0 10px; font-size: 12px; }
+.list-page-link a { color: #8a7a68; text-decoration: none; }
+.list-page-link a:hover { color: #ae7b43; text-decoration: underline; }
 .code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; cursor: pointer; color: #8a5a23; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .head-actions { display: flex; gap: 8px; }

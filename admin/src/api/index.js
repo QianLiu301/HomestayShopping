@@ -185,6 +185,6 @@ export default http
 // 入住指南短链接：给房源取链接名（房名拼音），返回 {房源ID: 拼音}
 export const getStayLinkCodes = items => http.post('/admin/stay-links', { items })
 export const updateStayLinkSlug = (homestayId, slug) => http.put(`/admin/stay-links/${encodeURIComponent(homestayId)}`, { slug })
-// 房源列表页 /g 的访问密码
+// 房源列表页 /g 的访问密码（页面上已隐藏，需要时再接回来）
 export const getStayListPassword = () => http.get('/admin/stay-list-password')
 export const setStayListPassword = password => http.put('/admin/stay-list-password', { password })
