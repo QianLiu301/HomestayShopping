@@ -12,7 +12,7 @@
     或环境变量 ENABLE_SCHEDULER=1 时才会启动（避免开发时重复执行）。
 
 运行间隔：
-    默认每 6 小时扫描一次（可通过 SCHEDULER_INTERVAL_MINUTES 环境变量调整）。
+    默认每 2 天扫描一次（可通过 SCHEDULER_INTERVAL_MINUTES 环境变量调整）。
 """
 
 import os
@@ -27,8 +27,8 @@ logger = logging.getLogger(__name__)
 UNPAID_EXPIRE_HOURS = int(os.getenv('UNPAID_EXPIRE_HOURS', '24'))
 # 扫描间隔（分钟）
 # 每次扫描都会唤醒 Neon 数据库（之后约 5 分钟才休眠），免费版每月只有 100 计算小时；
-# 订单 24 小时才超时，6 小时扫一次足够
-SCHEDULER_INTERVAL_MINUTES = int(os.getenv('SCHEDULER_INTERVAL_MINUTES', '360'))
+# 按老板要求每 2 天扫一次（服务器每次重启也会先扫一次）
+SCHEDULER_INTERVAL_MINUTES = int(os.getenv('SCHEDULER_INTERVAL_MINUTES', '2880'))
 
 
 def cancel_expired_unpaid_orders(app):
