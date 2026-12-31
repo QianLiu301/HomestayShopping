@@ -753,11 +753,19 @@ def create_app(config_name='default'):
     from app.utils.db_stats import init_db_stats
     init_db_stats(app, db)
 
-    # 自动迁移：确保所有新列存在
-    _auto_migrate(app)
-
-    # 确保管理员账号存在（通过环境变量配置）
-    _ensure_admin(app)
+    # 自动迁移、管理员账号：数据库连不上（比如 Neon 额度用完）时跳过，
+    # 让服务器照样启动；数据库恢复后，下次部署或重启时再执行
+    from sqlalchemy.exc import OperationalError
+    try:
+        # 自动迁移：确保所有新列存在
+        _auto_migrate(app)
+        # 确保管理员账号存在（通过环境变量配置）
+        _ensure_admin(app)
+    except OperationalError as e:
+        app.logger.error(f'[startup] 数据库连不上，跳过自动迁移和管理员同步: {str(e).splitlines()[0][:200]}')
+        with app.app_context():
+            db.session.rollback()
+            db.engine.dispose()
 
     # 启动定时任务（自动取消超时未支付订单等）
     from app.tasks import init_scheduler
