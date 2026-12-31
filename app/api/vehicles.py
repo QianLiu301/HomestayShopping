@@ -6,7 +6,7 @@ from app.utils.cache import cached
 
 
 @api_bp.route('/vehicles', methods=['GET'])
-@cached(ttl=300)
+@cached(ttl=21600)
 def get_vehicles():
     """获取车型列表"""
     lang = get_lang()
@@ -19,7 +19,7 @@ def get_vehicles():
 
 
 @api_bp.route('/vehicles/<int:vehicle_id>', methods=['GET'])
-@cached(ttl=300)
+@cached(ttl=21600)
 def get_vehicle(vehicle_id):
     """获取车型详情"""
     lang = get_lang()

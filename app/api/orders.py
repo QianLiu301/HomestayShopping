@@ -42,7 +42,7 @@ def guest_upload_file():
 # ==================== 接送机订单 ====================
 
 @api_bp.route('/transfer/price', methods=['GET'])
-@cached(ttl=300)
+@cached(ttl=21600)
 def get_transfer_price():
     """获取接送机价格配置"""
     pickup_price = float(Setting.get_value('pickup_price', 300))

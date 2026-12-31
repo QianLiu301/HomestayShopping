@@ -603,11 +603,16 @@ def create_app(config_name='default'):
     from app.utils.cache import clear_public_cache
     from flask import request as _req
 
+    _NO_CACHE_CLEAR_PREFIXES = ('/api/admin/guest-registrations', '/api/admin/stay-links', '/api/admin/stay-list-password')
+
     @app.after_request
     def _invalidate_public_cache_on_write(resp):
         try:
+            # 入住登记、房源链接这些后台操作不影响公开页面，不清缓存：
+            # 否则员工每打开一次"入住指南"页、改一次房间备注，缓存就全没了，接下来的访问都要查库
             if (_req.method in ('POST', 'PUT', 'PATCH', 'DELETE')
                     and _req.path.startswith('/api/admin/')
+                    and not _req.path.startswith(_NO_CACHE_CLEAR_PREFIXES)
                     and resp.status_code < 400):
                 clear_public_cache()
         except Exception:

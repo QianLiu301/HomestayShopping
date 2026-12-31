@@ -441,7 +441,7 @@ def get_ticket_order(order_no):
 
 
 @api_bp.route('/tickets/cities', methods=['GET'])
-@cached(ttl=300)
+@cached(ttl=21600)
 def get_ticket_cities():
     """获取所有景点所在城市列表"""
     cities = db.session.query(TicketAttraction.city).filter(
